@@ -183,6 +183,12 @@ npm run build
 npm test
 ```
 
+To run the CLI directly from the development tree without a global install:
+
+```sh
+npm exec cobolinti -- MYPGM.CBLLE
+```
+
 ## Roadmap
 
 - [ ] Full COPY member expansion (requires library list / path config)
