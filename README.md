@@ -10,7 +10,7 @@ tool, linter, or language-server diagnostic provider.
 
 The project is usable as:
 
-- **A CLI tool** — lint `.cblle` / `.cbl` files in a CI/CD pipeline or from the terminal
+- **A CLI tool** — lint `.cblle` / `.sqlcblle` / `.cbl` files in a CI/CD pipeline or from the terminal
 - **A Node.js library** — integrate into VS Code extensions (e.g. Code for IBM i) or other tooling
 - **An LSP server base** — the diagnostic output is LSP-compatible (future phase)
 

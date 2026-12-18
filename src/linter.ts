@@ -3,7 +3,8 @@
  *
  * Usage:
  *   const linter = new Linter(config);
- *   const result = linter.lintSource(source, 'MYPGM.CBL');
+ *   const result = linter.lintSource(source, 'MYPGM.CBLLE');
+ *   const result = linter.lintSource(source, 'MYPGM.SQLCBLLE');
  */
 
 import { readFile } from 'node:fs/promises';
