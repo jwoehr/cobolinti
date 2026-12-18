@@ -15,6 +15,25 @@ IBM i COBOL linter — static analysis and diagnostics for IBM i COBOL source fi
    See the License for the specific language governing permissions and
    limitations under the License.
 
+## First, a word from the Human
+
+Most of this document is AI generated (as you can easily tell) so here is my own entirely human-generated section.
+
+I started this project based on my professional interest in maintaining and modernizing IBM i COBOL, supported by:
+
+- the belief that generative AI agentic code assistance nowadays makes the output language a matter of mere convenience, and
+- the understanding based on decades of software engineering that modernizing and modularizing an extant and proven code base is almost always more satisfactory and economical than rearchitecting and recoding.
+
+In other words, why exit the COBOL platform, which is simple, solid, predictable, and reliable when junior engineers, who come to the job already familiar with agentic coding, can become productive on the platform within a matter of weeks assisted by modern tools that make learning easy and alleviate the tedium once associated with COBOL programming?
+
+Most likely this `cobolinti` project will remain a tiny snowflake in the blizzard of machine-assisted creativity unleashed upon our discipline by agentic coding. If `cobolinti` continues, it will be because YOU are interested and
+
+- you use `cobolinti` and popularize the project
+- you interact with the project via the issue tracker
+- you participate with pull requests
+
+**Open Source for the Win!** Enjoy, and thank you!
+
 ## Overview
 
 `cobolinti` is an open-source linter for IBM i COBOL (ILE COBOL, formerly SAA/400 COBOL).
