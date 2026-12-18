@@ -27,6 +27,12 @@ The project is usable as:
 | `require-stop-run`          | warning   | Checks that the program ends with `STOP RUN` or `GOBACK`                           |
 | `sql-missing-sqlca`         | warning   | Checks that programs using `EXEC SQL` declare `SQLCA`                              |
 | `dynamic-call-literal`      | info      | Flags `CALL identifier` (dynamic binding); prefer `CALL 'LITERAL'` on IBM i        |
+| `no-perform-thru`           | warning   | Flags `PERFORM para THRU para` range coupling; prefer explicit PERFORM by name     |
+| `no-move-corresponding`     | info      | Flags `MOVE/ADD/SUBTRACT CORRESPONDING`; fragile implicit field matching           |
+| `require-program-id`        | warning   | Checks that an explicit `PROGRAM-ID` paragraph is present                         |
+| `no-next-sentence`          | warning   | Flags the obsolete `NEXT SENTENCE` statement; use `CONTINUE`                      |
+| `no-open-without-close`     | warning   | Checks that every `OPEN`ed file has a corresponding `CLOSE`                       |
+| `no-pic-without-usage`      | info      | Flags numeric `PIC 9…` items without an explicit `USAGE` clause (defaults to slow DISPLAY on IBM i) |
 
 ## Installation
 
@@ -69,36 +75,93 @@ MYPGM.CBLLE
 
 ## Configuration
 
-Create a `.cobolinti.json` file in your project root:
+### Default behaviour (no config file)
+
+When no `--config` flag is supplied, cobolinti runs with an empty
+configuration: **all 15 built-in rules are active at their default
+severities** (see the Features table above).  No `.cobolinti.json` file is
+required unless you need to change a severity, disable a rule, set a default
+source format, or add copybook paths.
+
+### What a config file changes — and what it doesn't
+
+A `.cobolinti.json` file *overrides* specific settings; everything not
+mentioned keeps its built-in default:
+
+| Scenario | Result |
+| -------- | ------ |
+| No `.cobolinti.json` / no `--config` flag | All rules run at their built-in default severities |
+| Config file present, **`"rules"` key absent** | Same as above — all rules run at their built-in default severities |
+| Config file present, `"rules"` present, **a rule omitted** | That rule runs at its built-in default severity (omitting a rule is not the same as disabling it) |
+| Config file present, rule listed with `"severity": "off"` | That rule is disabled; no diagnostic is emitted for it |
+| Config file present, rule listed with a severity value | That severity replaces the built-in default for that rule |
+
+In short: **the `"rules"` section is a selective override map, not an allow-list.**
+Any rule you do not mention continues to run as if no config existed.
+
+---
+
+Create a `.cobolinti.json` file in your project root.  All fields are
+optional — omit any that you do not need.
 
 ```json
 {
   "defaultFormat": "Fixed",
   "copybookPaths": ["./copybooks", "./QCPYSRC"],
   "rules": {
-    "no-alter": { "severity": "error" },
-    "paragraph-too-long": { "severity": "warning", "options": { "max": 30 } },
+    "no-alter":                  { "severity": "error" },
+    "no-examine":                { "severity": "warning" },
+    "no-level-77":               { "severity": "info" },
+    "no-unqualified-goto":       { "severity": "warning" },
     "no-unused-working-storage": { "severity": "warning" },
-    "dynamic-call-literal": { "severity": "off" }
+    "paragraph-too-long":        { "severity": "warning", "options": { "max": 30 } },
+    "require-stop-run":          { "severity": "warning" },
+    "sql-missing-sqlca":         { "severity": "warning" },
+    "dynamic-call-literal":      { "severity": "off" },
+    "no-perform-thru":           { "severity": "warning" },
+    "no-move-corresponding":     { "severity": "info" },
+    "require-program-id":        { "severity": "warning" },
+    "no-next-sentence":          { "severity": "warning" },
+    "no-open-without-close":     { "severity": "warning" },
+    "no-pic-without-usage":      { "severity": "info" }
   }
 }
 ```
 
-Rules that support `options`:
+### Top-level fields
 
-| Rule                 | Option | Type   | Default | Description                                  |
-| -------------------- | ------ | ------ | ------- | -------------------------------------------- |
-| `paragraph-too-long` | `max`  | number | `50`    | Maximum number of statements per paragraph   |
+| Field            | Type             | Default   | Description                                                                 |
+| ---------------- | ---------------- | --------- | --------------------------------------------------------------------------- |
+| `defaultFormat`  | `"Fixed"` \| `"Free"` | `"Fixed"` | Source format assumed when `>>FREE` / `>>FIXED` directives are absent.  Fixed format uses columns 1–6 (sequence), column 7 (indicator), and columns 8–72 (code). |
+| `copybookPaths`  | `string[]`       | `[]`      | Directories (or file paths) searched when resolving `COPY` directives.  Relative paths are resolved from the working directory. |
+| `rules`          | `object`         | all rules at their default severities | Per-rule configuration map.  Keys are rule IDs (e.g. `"no-alter"`); values are [`RuleConfig`](#ruleid--ruleconfig) objects. |
 
-### Rule severity values
+### `"<ruleId>": RuleConfig`
 
-| Value       | Meaning                                |
-| ----------- | -------------------------------------- |
-| `"error"`   | Exit code 1; shown as error in editors |
-| `"warning"` | Exit code 0; shown as warning          |
-| `"info"`    | Exit code 0; shown as information      |
-| `"hint"`    | Exit code 0; shown as hint             |
-| `"off"`     | Rule disabled                          |
+Each entry under `"rules"` is an object with the following fields:
+
+| Field      | Type                                      | Required | Description                                                   |
+| ---------- | ----------------------------------------- | -------- | ------------------------------------------------------------- |
+| `severity` | `"error"` \| `"warning"` \| `"info"` \| `"hint"` \| `"off"` | yes | Overrides the rule's built-in default severity.  Use `"off"` to disable the rule entirely. |
+| `options`  | `object`                                  | no       | Rule-specific tuning options (see table below).               |
+
+### Rule `options`
+
+| Rule                 | Option | Type     | Default | Description                                |
+| -------------------- | ------ | -------- | ------- | ------------------------------------------ |
+| `paragraph-too-long` | `max`  | `number` | `50`    | Maximum number of statements per paragraph |
+
+All other rules have no configurable options.
+
+### Severity values
+
+| Value       | Meaning                                       |
+| ----------- | --------------------------------------------- |
+| `"error"`   | Exit code 1; shown as an error in editors     |
+| `"warning"` | Exit code 0; shown as a warning               |
+| `"info"`    | Exit code 0; shown as an information message  |
+| `"hint"`    | Exit code 0; shown as a hint                  |
+| `"off"`     | Rule is disabled; no diagnostic is emitted    |
 
 ## Library API
 
@@ -167,6 +230,12 @@ src/
     requireStopRun.ts
     sqlMissingSqlca.ts
     dynamicCallLiteral.ts
+    noPerformThru.ts
+    noMoveCorresponding.ts
+    requireProgramId.ts
+    noNextSentence.ts
+    noOpenWithoutClose.ts
+    noPicWithoutUsage.ts
 tests/
   lexer.test.ts
   preprocessor.test.ts
@@ -199,7 +268,12 @@ npm exec cobolinti -- MYPGM.CBLLE
 - [x] `no-level-77` rule — level-77 item discouragement
 - [x] `dynamic-call-literal` rule — dynamic vs. static `CALL` binding
 - [x] Rule `options` support — per-rule configuration (e.g. `paragraph-too-long` threshold)
-- [ ] `no-perform-thru` rule — flag `PERFORM para THRU para` range coupling
+- [x] `no-perform-thru` rule — flag `PERFORM para THRU para` range coupling
+- [x] `no-move-corresponding` rule — flag `MOVE/ADD/SUBTRACT CORRESPONDING`
+- [x] `require-program-id` rule — explicit PROGRAM-ID required on IBM i
+- [x] `no-next-sentence` rule — obsolete `NEXT SENTENCE` statement
+- [x] `no-open-without-close` rule — unclosed file open data paths on IBM i
+- [x] `no-pic-without-usage` rule — numeric PIC without USAGE defaults to slow DISPLAY
 - [ ] `>>DEFINE` / conditional compilation handling
 
 ## License
