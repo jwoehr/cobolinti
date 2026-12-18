@@ -35,6 +35,8 @@ import {
   PerformStatementNode,
   GenericStatementNode,
   ExecSqlStatementNode,
+  OpenStatementNode,
+  CloseStatementNode,
   AstNode,
   Range,
 } from './types.js';
@@ -49,7 +51,7 @@ const STATEMENT_VERBS = new Set([
   'ACCEPT', 'ADD', 'ALTER', 'CALL', 'CANCEL', 'CLOSE', 'COMMIT', 'COMPUTE',
   'CONTINUE', 'DELETE', 'DISPLAY', 'DIVIDE', 'EVALUATE', 'EXAMINE',
   'EXEC', 'EXIT', 'GO', 'GOBACK', 'IF', 'INITIALIZE', 'INSPECT',
-  'MERGE', 'MOVE', 'MULTIPLY', 'OPEN', 'PERFORM', 'READ', 'RELEASE',
+  'MERGE', 'MOVE', 'MULTIPLY', 'NEXT', 'OPEN', 'PERFORM', 'READ', 'RELEASE',
   'RETURN', 'REWRITE', 'ROLLBACK', 'SEARCH', 'SET', 'SORT', 'START',
   'STOP', 'STRING', 'SUBTRACT', 'UNSTRING', 'WRITE',
 ]);
@@ -291,6 +293,7 @@ export class Parser {
 
     // Collect remainder of item definition up to full stop
     let picClause: string | undefined;
+    let usageClause: string | undefined;
     const itemTokens: string[] = [];
 
     while (this.peek().type !== TokenType.EOF) {
@@ -299,12 +302,20 @@ export class Parser {
         this.advance();
         break;
       }
-      if (t.type === TokenType.Keyword && (t.value.toUpperCase() === 'PIC' || t.value.toUpperCase() === 'PICTURE')) {
+      const tup = t.value.toUpperCase();
+      if (t.type === TokenType.Keyword && (tup === 'PIC' || tup === 'PICTURE')) {
         this.advance(); // PIC
         if (this.peek().value.toUpperCase() === 'IS') this.advance();
         // Consume all PIC clause tokens until we hit VALUE, another keyword, or full stop.
         // e.g. "X(20)" is lexed as Identifier("X"), Punctuation("("), Literal("20"), Punctuation(")")
         const picParts: string[] = [];
+        // Inline usage names that may appear after the PIC string without the USAGE keyword.
+        // These may be Identifier tokens (hyphen-containing) or Keyword tokens.
+        const INLINE_USAGE_NAMES = new Set([
+          'COMP', 'COMP-1', 'COMP-2', 'COMP-3', 'COMP-4', 'COMP-5',
+          'BINARY', 'PACKED-DECIMAL', 'FLOAT-SHORT', 'FLOAT-LONG',
+          'DISPLAY', 'INDEX', 'POINTER', 'PROCEDURE-POINTER',
+        ]);
         while (this.peek().type !== TokenType.EOF) {
           const pt = this.peek();
           if (pt.type === TokenType.Punctuation && pt.value === '.') break;
@@ -312,12 +323,44 @@ export class Parser {
           if (pt.type === TokenType.Keyword) {
             const up = pt.value.toUpperCase();
             if (['VALUE', 'VALUES', 'OCCURS', 'REDEFINES', 'RENAMES', 'SIGN', 'USAGE', 'JUSTIFIED', 'JUST', 'BLANK', 'SYNCHRONIZED', 'SYNC'].includes(up)) break;
+            if (INLINE_USAGE_NAMES.has(up)) break;
           }
+          // Stop at identifier-form usage names (e.g. COMP-3, PACKED-DECIMAL)
+          if (pt.type === TokenType.Identifier && INLINE_USAGE_NAMES.has(pt.value.toUpperCase())) break;
           picParts.push(pt.value);
           this.advance();
         }
         picClause = picParts.join('');
+      } else if (t.type === TokenType.Keyword && tup === 'USAGE') {
+        this.advance(); // USAGE
+        if (this.peek().value.toUpperCase() === 'IS') this.advance();
+        // Collect the usage type tokens (may be two words, e.g. BINARY LONG, COMP-3, etc.)
+        const usageParts: string[] = [];
+        while (this.peek().type !== TokenType.EOF) {
+          const pt = this.peek();
+          if (pt.type === TokenType.Punctuation && pt.value === '.') break;
+          if (pt.type === TokenType.Keyword) {
+            const up = pt.value.toUpperCase();
+            if (['PIC', 'PICTURE', 'VALUE', 'VALUES', 'OCCURS', 'REDEFINES', 'SIGN', 'JUSTIFIED', 'JUST', 'BLANK', 'SYNCHRONIZED', 'SYNC'].includes(up)) break;
+          }
+          usageParts.push(pt.value.toUpperCase());
+          this.advance();
+        }
+        usageClause = usageParts.join(' ').trim();
       } else {
+        // Detect inline COMP / BINARY / COMP-3 etc. without the USAGE keyword.
+        // These may be Keyword tokens (single-word forms like BINARY, DISPLAY, INDEX)
+        // or Identifier tokens (hyphen-containing forms like COMP-3, PACKED-DECIMAL).
+        const INLINE_USAGE_NAMES_ARR = [
+          'COMP', 'COMP-1', 'COMP-2', 'COMP-3', 'COMP-4', 'COMP-5',
+          'BINARY', 'PACKED-DECIMAL', 'FLOAT-SHORT', 'FLOAT-LONG',
+          'DISPLAY', 'INDEX', 'POINTER', 'PROCEDURE-POINTER',
+        ];
+        if (t.type === TokenType.Keyword || t.type === TokenType.Identifier) {
+          if (INLINE_USAGE_NAMES_ARR.includes(tup)) {
+            usageClause = tup;
+          }
+        }
         itemTokens.push(t.value);
         this.advance();
       }
@@ -328,6 +371,7 @@ export class Parser {
       level,
       name,
       picClause,
+      usageClause,
       range: startRange,
     };
   }
@@ -588,6 +632,47 @@ export class Parser {
       return { type: NodeType.PerformStatement, range, target, hasThru } as PerformStatementNode;
     }
 
+    // OPEN — collect mode keywords and file names
+    if (upper === 'OPEN') {
+      const range = t.range;
+      this.advance(); // OPEN
+      const fileNames: string[] = [];
+      const openModes = new Set(['INPUT', 'OUTPUT', 'I-O', 'EXTEND']);
+      while (this.peek().type !== TokenType.EOF) {
+        const pt = this.peek();
+        if (pt.type === TokenType.Punctuation && pt.value === '.') { this.advance(); break; }
+        const ptu = pt.value.toUpperCase();
+        // Skip mode keywords
+        if (!openModes.has(ptu) && (pt.type === TokenType.Identifier || pt.type === TokenType.Keyword)) {
+          fileNames.push(ptu);
+          referencedNames.add(ptu);
+        }
+        this.advance();
+      }
+      return { type: NodeType.OpenStatement, range, fileNames } as OpenStatementNode;
+    }
+
+    // CLOSE — collect file names
+    if (upper === 'CLOSE') {
+      const range = t.range;
+      this.advance(); // CLOSE
+      const fileNames: string[] = [];
+      while (this.peek().type !== TokenType.EOF) {
+        const pt = this.peek();
+        if (pt.type === TokenType.Punctuation && pt.value === '.') { this.advance(); break; }
+        if (pt.type === TokenType.Identifier || pt.type === TokenType.Keyword) {
+          const ptu = pt.value.toUpperCase();
+          // Skip WITH/LOCK/NO/REWIND — not file names
+          if (!['WITH', 'LOCK', 'NO', 'REWIND', 'REEL', 'UNIT', 'FOR', 'REMOVAL'].includes(ptu)) {
+            fileNames.push(ptu);
+            referencedNames.add(ptu);
+          }
+        }
+        this.advance();
+      }
+      return { type: NodeType.CloseStatement, range, fileNames } as CloseStatementNode;
+    }
+
     // EXEC SQL / EXEC CICS
     if (t.type === TokenType.ExecSql || t.type === TokenType.ExecCics) {
       const range = t.range;
@@ -605,6 +690,15 @@ export class Parser {
     }
     const verb = upper;
     referencedNames.add(upper);
+    // Detect CORRESPONDING / CORR immediately after MOVE, ADD, SUBTRACT
+    let hasCorresponding = false;
+    if (verb === 'MOVE' || verb === 'ADD' || verb === 'SUBTRACT') {
+      const nextTok = this.peek(1);
+      const nextUp = nextTok.value.toUpperCase();
+      if (nextUp === 'CORRESPONDING' || nextUp === 'CORR') {
+        hasCorresponding = true;
+      }
+    }
     // Consume tokens until full stop, collecting identifiers
     this.advance();
     while (this.peek().type !== TokenType.EOF) {
@@ -613,7 +707,7 @@ export class Parser {
       if (pt.type === TokenType.Identifier) referencedNames.add(pt.value.toUpperCase());
       this.advance();
     }
-    return { type: NodeType.GenericStatement, range: t.range, verb } as GenericStatementNode;
+    return { type: NodeType.GenericStatement, range: t.range, verb, hasCorresponding } as GenericStatementNode;
   }
 }
 

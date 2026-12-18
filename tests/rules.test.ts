@@ -575,3 +575,457 @@ describe('dynamic-call-literal rule', () => {
     expect(diags.length).toBeGreaterThanOrEqual(1);
   });
 });
+
+// ---------------------------------------------------------------------------
+// no-perform-thru
+// ---------------------------------------------------------------------------
+
+import { noPerformThruRule } from '../src/rules/noPerformThru.js';
+import { noMoveCorrespondingRule } from '../src/rules/noMoveCorresponding.js';
+import { requireProgramIdRule } from '../src/rules/requireProgramId.js';
+import { noNextSentenceRule } from '../src/rules/noNextSentence.js';
+import { noOpenWithoutCloseRule } from '../src/rules/noOpenWithoutClose.js';
+import { noPicWithoutUsageRule } from '../src/rules/noPicWithoutUsage.js';
+
+describe('no-perform-thru rule', () => {
+
+  test('reports PERFORM … THRU', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 PROCEDURE DIVISION.
+000400 MAIN-PARA.
+000500     PERFORM INIT-PARA THRU CLEANUP-PARA.
+000600     STOP RUN.
+`;
+    const unit = parseSource(source);
+    const diags = noPerformThruRule.check(unit);
+    expect(diags.length).toBeGreaterThanOrEqual(1);
+    expect(diags[0].ruleId).toBe('no-perform-thru');
+  });
+
+  test('reports PERFORM … THROUGH (synonym)', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 PROCEDURE DIVISION.
+000400 MAIN-PARA.
+000500     PERFORM INIT-PARA THROUGH CLEANUP-PARA.
+000600     STOP RUN.
+`;
+    const unit = parseSource(source);
+    const diags = noPerformThruRule.check(unit);
+    expect(diags.length).toBeGreaterThanOrEqual(1);
+    expect(diags[0].ruleId).toBe('no-perform-thru');
+  });
+
+  test('no diagnostic for PERFORM without THRU', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 PROCEDURE DIVISION.
+000400 MAIN-PARA.
+000500     PERFORM INIT-PARA.
+000600     STOP RUN.
+`;
+    const unit = parseSource(source);
+    expect(noPerformThruRule.check(unit)).toHaveLength(0);
+  });
+
+  test('no diagnostic for inline PERFORM (no target)', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 PROCEDURE DIVISION.
+000400 MAIN-PARA.
+000500     PERFORM 5 TIMES
+000600         DISPLAY 'X'
+000700     END-PERFORM.
+000800     STOP RUN.
+`;
+    const unit = parseSource(source);
+    expect(noPerformThruRule.check(unit)).toHaveLength(0);
+  });
+
+  test('reports PERFORM THRU inside a named section', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 PROCEDURE DIVISION.
+000400 MAIN-SECT SECTION.
+000500 MAIN-PARA.
+000600     PERFORM A-PARA THRU B-PARA.
+000700     STOP RUN.
+`;
+    const unit = parseSource(source);
+    const diags = noPerformThruRule.check(unit);
+    expect(diags.length).toBeGreaterThanOrEqual(1);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// no-move-corresponding
+// ---------------------------------------------------------------------------
+
+describe('no-move-corresponding rule', () => {
+
+  test('reports MOVE CORRESPONDING', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 DATA DIVISION.
+000400 WORKING-STORAGE SECTION.
+000500 01 WS-SRC.
+000600    05 WS-A PIC X(10).
+000700 01 WS-DST.
+000800    05 WS-A PIC X(10).
+000900 PROCEDURE DIVISION.
+001000 MAIN-PARA.
+001100     MOVE CORRESPONDING WS-SRC TO WS-DST.
+001200     STOP RUN.
+`;
+    const unit = parseSource(source);
+    const diags = noMoveCorrespondingRule.check(unit);
+    expect(diags.length).toBeGreaterThanOrEqual(1);
+    expect(diags[0].ruleId).toBe('no-move-corresponding');
+    expect(diags[0].message).toContain('MOVE');
+  });
+
+  test('reports MOVE CORR (abbreviated form)', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 PROCEDURE DIVISION.
+000400 MAIN-PARA.
+000500     MOVE CORR WS-SRC TO WS-DST.
+000600     STOP RUN.
+`;
+    const unit = parseSource(source);
+    const diags = noMoveCorrespondingRule.check(unit);
+    expect(diags.length).toBeGreaterThanOrEqual(1);
+  });
+
+  test('reports ADD CORRESPONDING', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 PROCEDURE DIVISION.
+000400 MAIN-PARA.
+000500     ADD CORRESPONDING WS-SRC TO WS-DST.
+000600     STOP RUN.
+`;
+    const unit = parseSource(source);
+    const diags = noMoveCorrespondingRule.check(unit);
+    expect(diags.length).toBeGreaterThanOrEqual(1);
+    expect(diags[0].message).toContain('ADD');
+  });
+
+  test('reports SUBTRACT CORRESPONDING', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 PROCEDURE DIVISION.
+000400 MAIN-PARA.
+000500     SUBTRACT CORRESPONDING WS-SRC FROM WS-DST.
+000600     STOP RUN.
+`;
+    const unit = parseSource(source);
+    const diags = noMoveCorrespondingRule.check(unit);
+    expect(diags.length).toBeGreaterThanOrEqual(1);
+    expect(diags[0].message).toContain('SUBTRACT');
+  });
+
+  test('no diagnostic for plain MOVE', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 PROCEDURE DIVISION.
+000400 MAIN-PARA.
+000500     MOVE WS-A TO WS-B.
+000600     STOP RUN.
+`;
+    const unit = parseSource(source);
+    expect(noMoveCorrespondingRule.check(unit)).toHaveLength(0);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// require-program-id
+// ---------------------------------------------------------------------------
+
+describe('require-program-id rule', () => {
+
+  test('no diagnostic when PROGRAM-ID is present', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. MYPGM.
+000300 PROCEDURE DIVISION.
+000400 MAIN-PARA.
+000500     STOP RUN.
+`;
+    const unit = parseSource(source);
+    expect(requireProgramIdRule.check(unit)).toHaveLength(0);
+  });
+
+  test('reports when PROGRAM-ID is absent (no IDENTIFICATION DIVISION)', () => {
+    const source = `\
+000100 PROCEDURE DIVISION.
+000200 MAIN-PARA.
+000300     STOP RUN.
+`;
+    const unit = parseSource(source);
+    const diags = requireProgramIdRule.check(unit);
+    expect(diags.length).toBeGreaterThanOrEqual(1);
+    expect(diags[0].ruleId).toBe('require-program-id');
+  });
+
+  test('reports when IDENTIFICATION DIVISION present but PROGRAM-ID missing', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 AUTHOR. JWOEHR.
+000300 PROCEDURE DIVISION.
+000400 MAIN-PARA.
+000500     STOP RUN.
+`;
+    const unit = parseSource(source);
+    const diags = requireProgramIdRule.check(unit);
+    expect(diags.length).toBeGreaterThanOrEqual(1);
+    expect(diags[0].ruleId).toBe('require-program-id');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// no-next-sentence
+// ---------------------------------------------------------------------------
+
+describe('no-next-sentence rule', () => {
+
+  test('reports NEXT SENTENCE as a standalone statement', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 PROCEDURE DIVISION.
+000400 MAIN-PARA.
+000500     NEXT SENTENCE.
+000600     STOP RUN.
+`;
+    const unit = parseSource(source);
+    const diags = noNextSentenceRule.check(unit);
+    expect(diags.length).toBeGreaterThanOrEqual(1);
+    expect(diags[0].ruleId).toBe('no-next-sentence');
+  });
+
+  test('no diagnostic when CONTINUE is used instead', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 PROCEDURE DIVISION.
+000400 MAIN-PARA.
+000500     IF WS-FLAG = 'Y'
+000600         CONTINUE.
+000700     STOP RUN.
+`;
+    const unit = parseSource(source);
+    expect(noNextSentenceRule.check(unit)).toHaveLength(0);
+  });
+
+  test('no diagnostic when NEXT SENTENCE is absent', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 PROCEDURE DIVISION.
+000400 MAIN-PARA.
+000500     DISPLAY 'HELLO'.
+000600     STOP RUN.
+`;
+    const unit = parseSource(source);
+    expect(noNextSentenceRule.check(unit)).toHaveLength(0);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// no-open-without-close
+// ---------------------------------------------------------------------------
+
+describe('no-open-without-close rule', () => {
+
+  test('no diagnostic when file is opened and closed', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 PROCEDURE DIVISION.
+000400 MAIN-PARA.
+000500     OPEN INPUT CUSTFILE.
+000600     CLOSE CUSTFILE.
+000700     STOP RUN.
+`;
+    const unit = parseSource(source);
+    expect(noOpenWithoutCloseRule.check(unit)).toHaveLength(0);
+  });
+
+  test('reports when file is opened but never closed', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 PROCEDURE DIVISION.
+000400 MAIN-PARA.
+000500     OPEN INPUT CUSTFILE.
+000600     STOP RUN.
+`;
+    const unit = parseSource(source);
+    const diags = noOpenWithoutCloseRule.check(unit);
+    expect(diags.length).toBeGreaterThanOrEqual(1);
+    expect(diags[0].ruleId).toBe('no-open-without-close');
+    expect(diags[0].message).toContain('CUSTFILE');
+  });
+
+  test('reports only the unclosed file when multiple files present', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 PROCEDURE DIVISION.
+000400 MAIN-PARA.
+000500     OPEN INPUT CUSTFILE ORDERFILE.
+000600     CLOSE CUSTFILE.
+000700     STOP RUN.
+`;
+    const unit = parseSource(source);
+    const diags = noOpenWithoutCloseRule.check(unit);
+    expect(diags.length).toBe(1);
+    expect(diags[0].message).toContain('ORDERFILE');
+  });
+
+  test('no diagnostic when no OPEN statements', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 PROCEDURE DIVISION.
+000400 MAIN-PARA.
+000500     STOP RUN.
+`;
+    const unit = parseSource(source);
+    expect(noOpenWithoutCloseRule.check(unit)).toHaveLength(0);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// no-pic-without-usage
+// ---------------------------------------------------------------------------
+
+describe('no-pic-without-usage rule', () => {
+
+  test('no diagnostic for PIC X (alphanumeric — DISPLAY is correct)', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 DATA DIVISION.
+000400 WORKING-STORAGE SECTION.
+000500 01 WS-NAME PIC X(20).
+000600 PROCEDURE DIVISION.
+000700 MAIN-PARA.
+000800     STOP RUN.
+`;
+    const unit = parseSource(source);
+    expect(noPicWithoutUsageRule.check(unit)).toHaveLength(0);
+  });
+
+  test('reports numeric PIC 9 without USAGE clause', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 DATA DIVISION.
+000400 WORKING-STORAGE SECTION.
+000500 01 WS-COUNT PIC 9(5).
+000600 PROCEDURE DIVISION.
+000700 MAIN-PARA.
+000800     STOP RUN.
+`;
+    const unit = parseSource(source);
+    const diags = noPicWithoutUsageRule.check(unit);
+    expect(diags.length).toBeGreaterThanOrEqual(1);
+    expect(diags[0].ruleId).toBe('no-pic-without-usage');
+    expect(diags[0].message).toContain('WS-COUNT');
+  });
+
+  test('no diagnostic when USAGE BINARY is specified', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 DATA DIVISION.
+000400 WORKING-STORAGE SECTION.
+000500 01 WS-COUNT PIC 9(5) USAGE BINARY.
+000600 PROCEDURE DIVISION.
+000700 MAIN-PARA.
+000800     STOP RUN.
+`;
+    const unit = parseSource(source);
+    expect(noPicWithoutUsageRule.check(unit)).toHaveLength(0);
+  });
+
+  test('no diagnostic when inline COMP-3 is specified (without USAGE keyword)', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 DATA DIVISION.
+000400 WORKING-STORAGE SECTION.
+000500 01 WS-AMT PIC S9(9)V99 COMP-3.
+000600 PROCEDURE DIVISION.
+000700 MAIN-PARA.
+000800     STOP RUN.
+`;
+    const unit = parseSource(source);
+    expect(noPicWithoutUsageRule.check(unit)).toHaveLength(0);
+  });
+
+  test('no diagnostic for level-88 condition item (no PIC needed)', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 DATA DIVISION.
+000400 WORKING-STORAGE SECTION.
+000500 01 WS-FLAG PIC 9(1).
+000600    88 FLAG-ON  VALUE 1.
+000700    88 FLAG-OFF VALUE 0.
+000800 PROCEDURE DIVISION.
+000900 MAIN-PARA.
+001000     STOP RUN.
+`;
+    const unit = parseSource(source);
+    // Level-88 items have no picClause so only WS-FLAG should fire
+    const diags = noPicWithoutUsageRule.check(unit);
+    // WS-FLAG itself fires (numeric PIC, no USAGE)
+    expect(diags.every(d => d.message.includes('WS-FLAG'))).toBe(true);
+  });
+
+  test('no diagnostic when USAGE COMP-3 is specified via USAGE keyword', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 DATA DIVISION.
+000400 WORKING-STORAGE SECTION.
+000500 01 WS-AMT PIC S9(7)V99 USAGE IS COMP-3.
+000600 PROCEDURE DIVISION.
+000700 MAIN-PARA.
+000800     STOP RUN.
+`;
+    const unit = parseSource(source);
+    expect(noPicWithoutUsageRule.check(unit)).toHaveLength(0);
+  });
+
+  test('reports signed numeric PIC S9 without USAGE clause', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 DATA DIVISION.
+000400 WORKING-STORAGE SECTION.
+000500 01 WS-AMT PIC S9(9)V99.
+000600 PROCEDURE DIVISION.
+000700 MAIN-PARA.
+000800     STOP RUN.
+`;
+    const unit = parseSource(source);
+    const diags = noPicWithoutUsageRule.check(unit);
+    expect(diags.length).toBeGreaterThanOrEqual(1);
+    expect(diags[0].message).toContain('WS-AMT');
+  });
+});

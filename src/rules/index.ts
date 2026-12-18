@@ -12,6 +12,12 @@ import { paragraphTooLongRule } from './paragraphTooLong.js';
 import { requireStopRunRule } from './requireStopRun.js';
 import { sqlMissingSqlcaRule } from './sqlMissingSqlca.js';
 import { dynamicCallLiteralRule } from './dynamicCallLiteral.js';
+import { noPerformThruRule } from './noPerformThru.js';
+import { noMoveCorrespondingRule } from './noMoveCorresponding.js';
+import { requireProgramIdRule } from './requireProgramId.js';
+import { noNextSentenceRule } from './noNextSentence.js';
+import { noOpenWithoutCloseRule } from './noOpenWithoutClose.js';
+import { noPicWithoutUsageRule } from './noPicWithoutUsage.js';
 
 /** All built-in lint rules. */
 export const ALL_RULES: LintRule[] = [
@@ -24,6 +30,12 @@ export const ALL_RULES: LintRule[] = [
   requireStopRunRule,
   sqlMissingSqlcaRule,
   dynamicCallLiteralRule,
+  noPerformThruRule,
+  noMoveCorrespondingRule,
+  requireProgramIdRule,
+  noNextSentenceRule,
+  noOpenWithoutCloseRule,
+  noPicWithoutUsageRule,
 ];
 
 /** Map of rule id → rule, for fast lookup. */
@@ -41,4 +53,10 @@ export {
   requireStopRunRule,
   sqlMissingSqlcaRule,
   dynamicCallLiteralRule,
+  noPerformThruRule,
+  noMoveCorrespondingRule,
+  requireProgramIdRule,
+  noNextSentenceRule,
+  noOpenWithoutCloseRule,
+  noPicWithoutUsageRule,
 };

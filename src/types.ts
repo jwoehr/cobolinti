@@ -106,6 +106,8 @@ export enum NodeType {
   ExecSqlStatement = 'ExecSqlStatement',
   ExecCicsStatement = 'ExecCicsStatement',
   GenericStatement = 'GenericStatement',
+  OpenStatement = 'OpenStatement',
+  CloseStatement = 'CloseStatement',
 
   // Compilation unit
   CompilationUnit = 'CompilationUnit',
@@ -139,6 +141,8 @@ export interface DataItemNode extends AstNode {
   /** True if the item appears to be referenced somewhere in the procedure division. */
   referenced?: boolean;
   picClause?: string;
+  /** Normalised USAGE clause value, e.g. "BINARY", "COMP-3", "DISPLAY", "INDEX". */
+  usageClause?: string;
 }
 
 export interface DataDivisionNode extends AstNode {
@@ -211,11 +215,28 @@ export interface GenericStatementNode extends AstNode {
   type: NodeType.GenericStatement;
   /** The uppercased first keyword/identifier of the statement. */
   verb: string;
+  /**
+   * True when the word immediately following the verb is CORRESPONDING or CORR.
+   * Set for MOVE, ADD, and SUBTRACT statements only.
+   */
+  hasCorresponding?: boolean;
 }
 
 export interface ExecSqlStatementNode extends AstNode {
   type: NodeType.ExecSqlStatement;
   body: string;
+}
+
+export interface OpenStatementNode extends AstNode {
+  type: NodeType.OpenStatement;
+  /** File names (uppercased) opened by this statement. */
+  fileNames: string[];
+}
+
+export interface CloseStatementNode extends AstNode {
+  type: NodeType.CloseStatement;
+  /** File names (uppercased) closed by this statement. */
+  fileNames: string[];
 }
 
 // ---------------------------------------------------------------------------

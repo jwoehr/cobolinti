@@ -26,6 +26,8 @@ export type {
   CallStatementNode,
   PerformStatementNode,
   GenericStatementNode,
+  OpenStatementNode,
+  CloseStatementNode,
 } from './types.js';
 
 export { TokenType, NodeType, SourceFormat } from './types.js';
@@ -55,4 +57,10 @@ export {
   requireStopRunRule,
   sqlMissingSqlcaRule,
   dynamicCallLiteralRule,
+  noPerformThruRule,
+  noMoveCorrespondingRule,
+  requireProgramIdRule,
+  noNextSentenceRule,
+  noOpenWithoutCloseRule,
+  noPicWithoutUsageRule,
 } from './rules/index.js';
