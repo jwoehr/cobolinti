@@ -16,14 +16,17 @@ The project is usable as:
 
 ## Features
 
-| Rule                        | Severity  | Description                                              |
-| --------------------------- | --------- | -------------------------------------------------------- |
-| `no-alter`                  | warning   | Flags the obsolete `ALTER` statement                     |
-| `no-unqualified-goto`       | warning   | Flags bare `GO TO` without `DEPENDING ON`                |
-| `no-unused-working-storage` | info      | Reports unreferenced `WORKING-STORAGE` items             |
-| `paragraph-too-long`        | info      | Reports paragraphs exceeding 50 statements               |
-| `require-stop-run`          | warning   | Checks that the program ends with `STOP RUN` or `GOBACK` |
-| `sql-missing-sqlca`         | warning   | Checks that programs using `EXEC SQL` declare `SQLCA`    |
+| Rule                        | Severity  | Description                                                                        |
+| --------------------------- | --------- | ---------------------------------------------------------------------------------- |
+| `no-alter`                  | warning   | Flags the obsolete `ALTER` statement                                               |
+| `no-examine`                | warning   | Flags the obsolete `EXAMINE` verb (use `INSPECT` instead)                          |
+| `no-level-77`               | info      | Flags level-77 data items; use level-01 elementary items instead                   |
+| `no-unqualified-goto`       | warning   | Flags bare `GO TO` without `DEPENDING ON`                                          |
+| `no-unused-working-storage` | info      | Reports unreferenced `WORKING-STORAGE` items                                       |
+| `paragraph-too-long`        | info      | Reports paragraphs exceeding 50 statements (configurable via `options.max`)        |
+| `require-stop-run`          | warning   | Checks that the program ends with `STOP RUN` or `GOBACK`                           |
+| `sql-missing-sqlca`         | warning   | Checks that programs using `EXEC SQL` declare `SQLCA`                              |
+| `dynamic-call-literal`      | info      | Flags `CALL identifier` (dynamic binding); prefer `CALL 'LITERAL'` on IBM i        |
 
 ## Installation
 
@@ -74,11 +77,18 @@ Create a `.cobolinti.json` file in your project root:
   "copybookPaths": ["./copybooks", "./QCPYSRC"],
   "rules": {
     "no-alter": { "severity": "error" },
-    "paragraph-too-long": { "severity": "off" },
-    "no-unused-working-storage": { "severity": "warning" }
+    "paragraph-too-long": { "severity": "warning", "options": { "max": 30 } },
+    "no-unused-working-storage": { "severity": "warning" },
+    "dynamic-call-literal": { "severity": "off" }
   }
 }
 ```
+
+Rules that support `options`:
+
+| Rule                 | Option | Type   | Default | Description                                  |
+| -------------------- | ------ | ------ | ------- | -------------------------------------------- |
+| `paragraph-too-long` | `max`  | number | `50`    | Maximum number of statements per paragraph   |
 
 ### Rule severity values
 
@@ -147,13 +157,16 @@ src/
   cli.ts             CLI entry point
   index.ts           Public API exports
   rules/
-    index.ts         Rule registry
+    index.ts              Rule registry
     noAlter.ts
+    noExamine.ts
+    noLevel77.ts
     noUnqualifiedGoto.ts
     noUnusedWorkingStorage.ts
     paragraphTooLong.ts
     requireStopRun.ts
     sqlMissingSqlca.ts
+    dynamicCallLiteral.ts
 tests/
   lexer.test.ts
   preprocessor.test.ts
@@ -176,7 +189,11 @@ npm test
 - [ ] Embedded SQL host variable type checking
 - [ ] LSP server mode
 - [ ] VS Code extension wrapping the LSP server
-- [ ] Additional rules: `EXAMINE` detection, level-77 discourage, etc.
+- [x] `no-examine` rule — obsolete `EXAMINE` verb detection
+- [x] `no-level-77` rule — level-77 item discouragement
+- [x] `dynamic-call-literal` rule — dynamic vs. static `CALL` binding
+- [x] Rule `options` support — per-rule configuration (e.g. `paragraph-too-long` threshold)
+- [ ] `no-perform-thru` rule — flag `PERFORM para THRU para` range coupling
 - [ ] `>>DEFINE` / conditional compilation handling
 
 ## License

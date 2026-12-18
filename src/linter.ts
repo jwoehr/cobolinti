@@ -76,7 +76,8 @@ export class Linter {
       const severityOverride = this.getSeverityOverride(rule.id);
       if (severityOverride === 'off') continue;
 
-      const ruleDiagnostics = rule.check(unit);
+      const ruleOptions = this.config.rules?.[rule.id]?.options;
+      const ruleDiagnostics = rule.check(unit, ruleOptions);
 
       for (const d of ruleDiagnostics) {
         diagnostics.push({

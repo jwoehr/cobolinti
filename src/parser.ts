@@ -29,10 +29,30 @@ import {
   AlterStatementNode,
   GoToStatementNode,
   StopRunStatementNode,
+  GobackStatementNode,
+  ExamineStatementNode,
+  CallStatementNode,
+  PerformStatementNode,
+  GenericStatementNode,
   ExecSqlStatementNode,
   AstNode,
   Range,
 } from './types.js';
+
+// ---------------------------------------------------------------------------
+// Statement verbs that can appear as a single word followed by '.' but are
+// NOT paragraph headers. These are COBOL statement keywords that may legally
+// end with just a full stop (e.g. CONTINUE., GOBACK., EXIT., STOP RUN. etc.).
+// Excluding these from the paragraph-boundary heuristic prevents false splits.
+// ---------------------------------------------------------------------------
+const STATEMENT_VERBS = new Set([
+  'ACCEPT', 'ADD', 'ALTER', 'CALL', 'CANCEL', 'CLOSE', 'COMMIT', 'COMPUTE',
+  'CONTINUE', 'DELETE', 'DISPLAY', 'DIVIDE', 'EVALUATE', 'EXAMINE',
+  'EXEC', 'EXIT', 'GO', 'GOBACK', 'IF', 'INITIALIZE', 'INSPECT',
+  'MERGE', 'MOVE', 'MULTIPLY', 'OPEN', 'PERFORM', 'READ', 'RELEASE',
+  'RETURN', 'REWRITE', 'ROLLBACK', 'SEARCH', 'SET', 'SORT', 'START',
+  'STOP', 'STRING', 'SUBTRACT', 'UNSTRING', 'WRITE',
+]);
 
 // ---------------------------------------------------------------------------
 // Parser class
@@ -338,9 +358,12 @@ export class Parser {
       const t = this.peek();
 
       // A new paragraph or section starts with Identifier/Keyword followed by
-      // "SECTION" (then .) or just "." (paragraph)
+      // "SECTION" (then .) or just "." (paragraph).
+      // Statement verbs (CONTINUE, GOBACK, etc.) followed by '.' are statements,
+      // not paragraph headers — exclude them from this heuristic.
       if ((t.type === TokenType.Identifier || t.type === TokenType.Keyword)
-          && t.value.toUpperCase() !== 'END') {
+          && t.value.toUpperCase() !== 'END'
+          && !STATEMENT_VERBS.has(t.value.toUpperCase())) {
 
         const nextUpper = this.peek(1).value.toUpperCase();
 
@@ -413,6 +436,7 @@ export class Parser {
       }
 
       if ((t.type === TokenType.Identifier || t.type === TokenType.Keyword)
+          && !STATEMENT_VERBS.has(t.value.toUpperCase())
           && this.peek(1).type === TokenType.Punctuation && this.peek(1).value === '.') {
         paragraphs.push(this.parseParagraph(referencedNames));
         continue;
@@ -438,9 +462,12 @@ export class Parser {
     while (this.peek().type !== TokenType.EOF) {
       const t = this.peek();
 
-      // Paragraph or section boundary: Identifier/Keyword followed by . or SECTION
+      // Paragraph or section boundary: Identifier/Keyword followed by '.' or SECTION.
+      // Guard against statement verbs that can legally end with just '.'. Those are
+      // consumed as statements, not treated as paragraph headers.
       if ((t.type === TokenType.Identifier || t.type === TokenType.Keyword)
-          && t.value.toUpperCase() !== 'END') {
+          && t.value.toUpperCase() !== 'END'
+          && !STATEMENT_VERBS.has(t.value.toUpperCase())) {
         const next = this.peek(1);
         if ((next.type === TokenType.Punctuation && next.value === '.')
             || next.value.toUpperCase() === 'SECTION') {
@@ -475,6 +502,13 @@ export class Parser {
       return { type: NodeType.AlterStatement, range } as AlterStatementNode;
     }
 
+    // EXAMINE (obsolete verb — flag but consume cleanly)
+    if (upper === 'EXAMINE') {
+      const range = t.range;
+      this.skipToFullStop();
+      return { type: NodeType.ExamineStatement, range } as ExamineStatementNode;
+    }
+
     // GO TO
     if (upper === 'GO') {
       const range = t.range;
@@ -502,7 +536,59 @@ export class Parser {
       return { type: NodeType.StopRunStatement, range } as StopRunStatementNode;
     }
 
-    // EXEC SQL
+    // GOBACK
+    if (upper === 'GOBACK') {
+      const range = t.range;
+      this.advance();
+      return { type: NodeType.GobackStatement, range } as GobackStatementNode;
+    }
+
+    // CALL
+    if (upper === 'CALL') {
+      const range = t.range;
+      this.advance(); // CALL
+      // Track all identifiers in operands for reference detection
+      let target = '';
+      let isStatic = false;
+      const pt = this.peek();
+      if (pt.type === TokenType.Literal) {
+        // String literal → static call. Strip surrounding quotes.
+        target = pt.value.replace(/^['"]|['"]$/g, '');
+        isStatic = true;
+        this.advance();
+      } else if (pt.type === TokenType.Identifier || pt.type === TokenType.Keyword) {
+        target = pt.value.toUpperCase();
+        referencedNames.add(target);
+        isStatic = false;
+        this.advance();
+      }
+      this.skipToFullStop();
+      return { type: NodeType.CallStatement, range, target, isStatic } as CallStatementNode;
+    }
+
+    // PERFORM
+    if (upper === 'PERFORM') {
+      const range = t.range;
+      this.advance(); // PERFORM
+      let target: string | undefined;
+      let hasThru = false;
+      // Collect identifiers, tracking THRU/THROUGH
+      while (this.peek().type !== TokenType.EOF) {
+        const pt = this.peek();
+        if (pt.type === TokenType.Punctuation && pt.value === '.') { this.advance(); break; }
+        const ptu = pt.value.toUpperCase();
+        if (ptu === 'THRU' || ptu === 'THROUGH') { hasThru = true; }
+        // Record referenced identifiers
+        if (pt.type === TokenType.Identifier) {
+          referencedNames.add(ptu);
+          if (!target) target = ptu;
+        }
+        this.advance();
+      }
+      return { type: NodeType.PerformStatement, range, target, hasThru } as PerformStatementNode;
+    }
+
+    // EXEC SQL / EXEC CICS
     if (t.type === TokenType.ExecSql || t.type === TokenType.ExecCics) {
       const range = t.range;
       const body = t.value;
@@ -510,12 +596,24 @@ export class Parser {
       return { type: NodeType.ExecSqlStatement, range, body } as ExecSqlStatementNode;
     }
 
-    // General statement — record identifiers for reference tracking
-    if (t.type === TokenType.Identifier) {
-      referencedNames.add(t.value.toUpperCase());
+    // Generic statement — only emit a node when the current token is a word
+    // (keyword or identifier) that starts a statement. Punctuation tokens
+    // (e.g. a stray '.') are skipped without creating a node.
+    if (t.type !== TokenType.Identifier && t.type !== TokenType.Keyword) {
+      this.advance();
+      return null;
     }
+    const verb = upper;
+    referencedNames.add(upper);
+    // Consume tokens until full stop, collecting identifiers
     this.advance();
-    return null;
+    while (this.peek().type !== TokenType.EOF) {
+      const pt = this.peek();
+      if (pt.type === TokenType.Punctuation && pt.value === '.') { this.advance(); break; }
+      if (pt.type === TokenType.Identifier) referencedNames.add(pt.value.toUpperCase());
+      this.advance();
+    }
+    return { type: NodeType.GenericStatement, range: t.range, verb } as GenericStatementNode;
   }
 }
 

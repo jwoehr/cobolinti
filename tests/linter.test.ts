@@ -81,13 +81,47 @@ describe('Linter.listRules', () => {
 
   test('returns all built-in rules', () => {
     const rules = Linter.listRules();
-    expect(rules.length).toBeGreaterThanOrEqual(5);
+    expect(rules.length).toBeGreaterThanOrEqual(9);
     const ids = rules.map(r => r.id);
     expect(ids).toContain('no-alter');
+    expect(ids).toContain('no-examine');
+    expect(ids).toContain('no-level-77');
     expect(ids).toContain('no-unqualified-goto');
     expect(ids).toContain('no-unused-working-storage');
     expect(ids).toContain('paragraph-too-long');
     expect(ids).toContain('require-stop-run');
     expect(ids).toContain('sql-missing-sqlca');
+    expect(ids).toContain('dynamic-call-literal');
+  });
+
+  test('paragraph-too-long options.max is respected via linter config', () => {
+    // Build a source with 6 statements in one paragraph
+    let source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 PROCEDURE DIVISION.
+000400 MAIN-PARA.
+`;
+    for (let i = 0; i < 6; i++) {
+      const lineNum = String(500 + i).padStart(6, '0');
+      source += `${lineNum}     CONTINUE.\n`;
+    }
+    source += `001000     STOP RUN.\n`;
+
+    // With max=5 it should fire
+    const linterFires = new Linter({
+      defaultFormat: SourceFormat.Fixed,
+      rules: { 'paragraph-too-long': { severity: 'warning', options: { max: 5 } } },
+    });
+    const resultFires = linterFires.lintSource(source, 'test.cbl');
+    expect(resultFires.diagnostics.find(d => d.ruleId === 'paragraph-too-long')).toBeDefined();
+
+    // With max=100 it should not fire
+    const linterSilent = new Linter({
+      defaultFormat: SourceFormat.Fixed,
+      rules: { 'paragraph-too-long': { severity: 'info', options: { max: 100 } } },
+    });
+    const resultSilent = linterSilent.lintSource(source, 'test.cbl');
+    expect(resultSilent.diagnostics.find(d => d.ruleId === 'paragraph-too-long')).toBeUndefined();
   });
 });

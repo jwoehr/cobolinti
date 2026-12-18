@@ -4,7 +4,8 @@
  * Reports paragraphs that exceed a maximum number of statements.
  * Long paragraphs are a common maintainability smell in legacy COBOL.
  *
- * Default maximum: 50 statements. Configurable via rule options.
+ * Default maximum: 50 statements. Configurable via rule options:
+ *   "paragraph-too-long": { "severity": "info", "options": { "max": 30 } }
  */
 
 import {
@@ -15,7 +16,7 @@ import {
   SectionNode,
 } from '../types.js';
 
-const DEFAULT_MAX_STATEMENTS = 50;
+export const DEFAULT_MAX_STATEMENTS = 50;
 
 function checkParagraph(
   para: ParagraphNode,
@@ -35,14 +36,17 @@ function checkParagraph(
 
 export const paragraphTooLongRule: LintRule = {
   id: 'paragraph-too-long',
-  description: `Report paragraphs exceeding ${DEFAULT_MAX_STATEMENTS} statements.`,
+  description: `Report paragraphs exceeding ${DEFAULT_MAX_STATEMENTS} statements (configurable via options.max).`,
   defaultSeverity: 'info',
 
-  check(unit: CompilationUnit): Diagnostic[] {
+  check(unit: CompilationUnit, options?: Record<string, unknown>): Diagnostic[] {
     const diagnostics: Diagnostic[] = [];
     if (!unit.procedureDivision) return diagnostics;
 
-    const max = DEFAULT_MAX_STATEMENTS;
+    const max =
+      typeof options?.['max'] === 'number'
+        ? (options['max'] as number)
+        : DEFAULT_MAX_STATEMENTS;
 
     for (const para of unit.procedureDivision.paragraphs) {
       checkParagraph(para, max, this.id, diagnostics);

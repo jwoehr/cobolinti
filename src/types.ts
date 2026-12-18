@@ -99,6 +99,8 @@ export enum NodeType {
   GoToStatement = 'GoToStatement',
   AlterStatement = 'AlterStatement',
   StopRunStatement = 'StopRunStatement',
+  GobackStatement = 'GobackStatement',
+  ExamineStatement = 'ExamineStatement',
   EvaluateStatement = 'EvaluateStatement',
   IfStatement = 'IfStatement',
   ExecSqlStatement = 'ExecSqlStatement',
@@ -181,6 +183,36 @@ export interface StopRunStatementNode extends AstNode {
   type: NodeType.StopRunStatement;
 }
 
+export interface GobackStatementNode extends AstNode {
+  type: NodeType.GobackStatement;
+}
+
+export interface ExamineStatementNode extends AstNode {
+  type: NodeType.ExamineStatement;
+}
+
+export interface CallStatementNode extends AstNode {
+  type: NodeType.CallStatement;
+  /** The call target — a string literal value (static) or an identifier name (dynamic). */
+  target: string;
+  /** True when the target is a string literal (static binding). False when it is an identifier (dynamic). */
+  isStatic: boolean;
+}
+
+export interface PerformStatementNode extends AstNode {
+  type: NodeType.PerformStatement;
+  /** Target paragraph/section name, if present. */
+  target?: string;
+  /** True when THRU / THROUGH clause is present. */
+  hasThru: boolean;
+}
+
+export interface GenericStatementNode extends AstNode {
+  type: NodeType.GenericStatement;
+  /** The uppercased first keyword/identifier of the statement. */
+  verb: string;
+}
+
 export interface ExecSqlStatementNode extends AstNode {
   type: NodeType.ExecSqlStatement;
   body: string;
@@ -212,8 +244,12 @@ export interface LintRule {
   description: string;
   /** Default severity. Can be overridden via config. */
   defaultSeverity: Severity;
-  /** Run the rule against a parsed compilation unit. */
-  check(unit: CompilationUnit): Diagnostic[];
+  /**
+   * Run the rule against a parsed compilation unit.
+   * @param unit   The parsed AST.
+   * @param options Rule-specific options from config (may be undefined).
+   */
+  check(unit: CompilationUnit, options?: Record<string, unknown>): Diagnostic[];
 }
 
 // ---------------------------------------------------------------------------
@@ -223,6 +259,8 @@ export interface LintRule {
 export interface RuleConfig {
   /** 'off' disables the rule; otherwise overrides the default severity. */
   severity: Severity | 'off';
+  /** Optional rule-specific options (e.g. max paragraph length). */
+  options?: Record<string, unknown>;
 }
 
 export interface LinterConfig {

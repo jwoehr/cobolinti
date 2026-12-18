@@ -12,6 +12,7 @@ export type {
   Diagnostic,
   Severity,
   LintRule,
+  RuleConfig,
   LinterConfig,
   LintResult,
   CompilationUnit,
@@ -20,6 +21,11 @@ export type {
   ParagraphNode,
   SectionNode,
   ProcedureDivisionNode,
+  GobackStatementNode,
+  ExamineStatementNode,
+  CallStatementNode,
+  PerformStatementNode,
+  GenericStatementNode,
 } from './types.js';
 
 export { TokenType, NodeType, SourceFormat } from './types.js';
@@ -41,9 +47,12 @@ export {
   ALL_RULES,
   RULE_MAP,
   noAlterRule,
+  noExamineRule,
+  noLevel77Rule,
   noUnqualifiedGotoRule,
   noUnusedWorkingStorageRule,
   paragraphTooLongRule,
   requireStopRunRule,
   sqlMissingSqlcaRule,
+  dynamicCallLiteralRule,
 } from './rules/index.js';

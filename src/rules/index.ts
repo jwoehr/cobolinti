@@ -4,20 +4,26 @@
 
 import { LintRule } from '../types.js';
 import { noAlterRule } from './noAlter.js';
+import { noExamineRule } from './noExamine.js';
+import { noLevel77Rule } from './noLevel77.js';
 import { noUnqualifiedGotoRule } from './noUnqualifiedGoto.js';
 import { noUnusedWorkingStorageRule } from './noUnusedWorkingStorage.js';
 import { paragraphTooLongRule } from './paragraphTooLong.js';
 import { requireStopRunRule } from './requireStopRun.js';
 import { sqlMissingSqlcaRule } from './sqlMissingSqlca.js';
+import { dynamicCallLiteralRule } from './dynamicCallLiteral.js';
 
 /** All built-in lint rules. */
 export const ALL_RULES: LintRule[] = [
   noAlterRule,
+  noExamineRule,
+  noLevel77Rule,
   noUnqualifiedGotoRule,
   noUnusedWorkingStorageRule,
   paragraphTooLongRule,
   requireStopRunRule,
   sqlMissingSqlcaRule,
+  dynamicCallLiteralRule,
 ];
 
 /** Map of rule id → rule, for fast lookup. */
@@ -27,9 +33,12 @@ export const RULE_MAP: Map<string, LintRule> = new Map(
 
 export {
   noAlterRule,
+  noExamineRule,
+  noLevel77Rule,
   noUnqualifiedGotoRule,
   noUnusedWorkingStorageRule,
   paragraphTooLongRule,
   requireStopRunRule,
   sqlMissingSqlcaRule,
+  dynamicCallLiteralRule,
 };

@@ -19,7 +19,7 @@ import {
 } from '../types.js';
 
 function lastStatementInProcedure(proc: ProcedureDivisionNode): AstNode | undefined {
-  // Try the last top-level paragraph first, then sections
+  // Collect all paragraphs in source order: top-level first, then inside sections.
   const allParagraphs: ParagraphNode[] = [
     ...proc.paragraphs,
     ...proc.sections.flatMap(s => s.paragraphs),
@@ -51,9 +51,7 @@ export const requireStopRunRule: LintRule = {
 
     const isTerminator =
       last.type === NodeType.StopRunStatement ||
-      // GOBACK is parsed as a GenericStatement; check by range fallback
-      // A fuller fix is to add NodeType.GobackStatement in a later phase
-      false;
+      last.type === NodeType.GobackStatement;
 
     if (!isTerminator) {
       diagnostics.push({
