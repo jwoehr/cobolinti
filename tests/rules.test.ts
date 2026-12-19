@@ -1353,3 +1353,303 @@ describe('no-occurs-without-indexed-by rule', () => {
     expect(noOccursWithoutIndexedByRule.check(unit)).toHaveLength(0);
   });
 });
+
+import { requireAuthorRule } from '../src/rules/requireAuthor.js';
+import { noGlobalDataRule } from '../src/rules/noGlobalData.js';
+import { noStringUnstringRule } from '../src/rules/noStringUnstring.js';
+import { noComputeWithoutOnSizeErrorRule } from '../src/rules/noComputeWithoutOnSizeError.js';
+import { noAbbreviatedConditionsRule } from '../src/rules/noAbbreviatedConditions.js';
+
+// ---------------------------------------------------------------------------
+// require-author
+// ---------------------------------------------------------------------------
+
+describe('require-author rule', () => {
+
+  test('no diagnostic when AUTHOR paragraph is present', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 AUTHOR. J. SMITH.
+000400 PROCEDURE DIVISION.
+000500 MAIN-PARA.
+000600     STOP RUN.
+`;
+    const unit = parseSource(source);
+    expect(requireAuthorRule.check(unit)).toHaveLength(0);
+  });
+
+  test('reports diagnostic when AUTHOR paragraph is absent', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 PROCEDURE DIVISION.
+000400 MAIN-PARA.
+000500     STOP RUN.
+`;
+    const unit = parseSource(source);
+    const diags = requireAuthorRule.check(unit);
+    expect(diags.length).toBeGreaterThanOrEqual(1);
+    expect(diags[0].ruleId).toBe('require-author');
+  });
+
+  test('no diagnostic when no identification division at all', () => {
+    const source = `\
+000100 PROCEDURE DIVISION.
+000200 MAIN-PARA.
+000300     STOP RUN.
+`;
+    const unit = parseSource(source);
+    expect(requireAuthorRule.check(unit)).toHaveLength(0);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// no-global-data
+// ---------------------------------------------------------------------------
+
+describe('no-global-data rule', () => {
+
+  test('no diagnostic when no GLOBAL clause present', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 DATA DIVISION.
+000400 WORKING-STORAGE SECTION.
+000500 01 WS-NAME PIC X(20).
+000600 PROCEDURE DIVISION.
+000700 MAIN-PARA.
+000800     STOP RUN.
+`;
+    const unit = parseSource(source);
+    expect(noGlobalDataRule.check(unit)).toHaveLength(0);
+  });
+
+  test('reports GLOBAL item in WORKING-STORAGE', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 DATA DIVISION.
+000400 WORKING-STORAGE SECTION.
+000500 01 WS-SHARED PIC X(20) GLOBAL.
+000600 PROCEDURE DIVISION.
+000700 MAIN-PARA.
+000800     STOP RUN.
+`;
+    const unit = parseSource(source);
+    const diags = noGlobalDataRule.check(unit);
+    expect(diags.length).toBeGreaterThanOrEqual(1);
+    expect(diags[0].ruleId).toBe('no-global-data');
+    expect(diags[0].message).toContain('WS-SHARED');
+  });
+
+  test('no diagnostic when no data division', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 PROCEDURE DIVISION.
+000400 MAIN-PARA.
+000500     STOP RUN.
+`;
+    const unit = parseSource(source);
+    expect(noGlobalDataRule.check(unit)).toHaveLength(0);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// no-string-unstring
+// ---------------------------------------------------------------------------
+
+describe('no-string-unstring rule', () => {
+
+  test('no diagnostic when no STRING or UNSTRING present', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 PROCEDURE DIVISION.
+000400 MAIN-PARA.
+000500     MOVE 'HELLO' TO WS-NAME.
+000600     STOP RUN.
+`;
+    const unit = parseSource(source);
+    expect(noStringUnstringRule.check(unit)).toHaveLength(0);
+  });
+
+  test('reports STRING statement', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 DATA DIVISION.
+000400 WORKING-STORAGE SECTION.
+000500 01 WS-A PIC X(5) VALUE 'HELLO'.
+000600 01 WS-B PIC X(5) VALUE 'WORLD'.
+000700 01 WS-OUT PIC X(10).
+000800 PROCEDURE DIVISION.
+000900 MAIN-PARA.
+001000     STRING WS-A DELIMITED SIZE WS-B DELIMITED SIZE INTO WS-OUT.
+001100     STOP RUN.
+`;
+    const unit = parseSource(source);
+    const diags = noStringUnstringRule.check(unit);
+    expect(diags.length).toBeGreaterThanOrEqual(1);
+    expect(diags[0].ruleId).toBe('no-string-unstring');
+    expect(diags[0].message).toContain('STRING');
+  });
+
+  test('reports UNSTRING statement', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 DATA DIVISION.
+000400 WORKING-STORAGE SECTION.
+000500 01 WS-IN  PIC X(20) VALUE 'HELLO WORLD'.
+000600 01 WS-W1  PIC X(10).
+000700 01 WS-W2  PIC X(10).
+000800 PROCEDURE DIVISION.
+000900 MAIN-PARA.
+001000     UNSTRING WS-IN DELIMITED SPACE INTO WS-W1 WS-W2.
+001100     STOP RUN.
+`;
+    const unit = parseSource(source);
+    const diags = noStringUnstringRule.check(unit);
+    expect(diags.length).toBeGreaterThanOrEqual(1);
+    expect(diags[0].ruleId).toBe('no-string-unstring');
+    expect(diags[0].message).toContain('UNSTRING');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// no-compute-without-on-size-error
+// ---------------------------------------------------------------------------
+
+describe('no-compute-without-on-size-error rule', () => {
+
+  test('no diagnostic when no COMPUTE present', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 PROCEDURE DIVISION.
+000400 MAIN-PARA.
+000500     STOP RUN.
+`;
+    const unit = parseSource(source);
+    expect(noComputeWithoutOnSizeErrorRule.check(unit)).toHaveLength(0);
+  });
+
+  test('reports COMPUTE without ON SIZE ERROR', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 DATA DIVISION.
+000400 WORKING-STORAGE SECTION.
+000500 01 WS-A PIC 9(5) COMP.
+000600 01 WS-B PIC 9(5) COMP.
+000700 01 WS-C PIC 9(5) COMP.
+000800 PROCEDURE DIVISION.
+000900 MAIN-PARA.
+001000     COMPUTE WS-C = WS-A + WS-B.
+001100     STOP RUN.
+`;
+    const unit = parseSource(source);
+    const diags = noComputeWithoutOnSizeErrorRule.check(unit);
+    expect(diags.length).toBeGreaterThanOrEqual(1);
+    expect(diags[0].ruleId).toBe('no-compute-without-on-size-error');
+  });
+
+  test('no diagnostic when COMPUTE has ON SIZE ERROR', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 DATA DIVISION.
+000400 WORKING-STORAGE SECTION.
+000500 01 WS-A PIC 9(5) COMP.
+000600 01 WS-B PIC 9(5) COMP.
+000700 01 WS-C PIC 9(5) COMP.
+000800 PROCEDURE DIVISION.
+000900 MAIN-PARA.
+001000     COMPUTE WS-C = WS-A + WS-B
+001100         ON SIZE ERROR PERFORM OVERFLOW-PARA
+001200     END-COMPUTE.
+001300     STOP RUN.
+001400 OVERFLOW-PARA.
+001500     STOP RUN.
+`;
+    const unit = parseSource(source);
+    expect(noComputeWithoutOnSizeErrorRule.check(unit)).toHaveLength(0);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// no-abbreviated-conditions
+// ---------------------------------------------------------------------------
+
+describe('no-abbreviated-conditions rule', () => {
+
+  test('no diagnostic for a full non-abbreviated IF condition', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 DATA DIVISION.
+000400 WORKING-STORAGE SECTION.
+000500 01 WS-CODE PIC 9(2) COMP.
+000600 PROCEDURE DIVISION.
+000700 MAIN-PARA.
+000800     IF WS-CODE = 1 OR WS-CODE = 2
+000900         DISPLAY 'YES'
+001000     END-IF.
+001100     STOP RUN.
+`;
+    const unit = parseSource(source);
+    expect(noAbbreviatedConditionsRule.check(unit)).toHaveLength(0);
+  });
+
+  test('reports abbreviated condition (IF X = 1 OR 2)', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 DATA DIVISION.
+000400 WORKING-STORAGE SECTION.
+000500 01 WS-CODE PIC 9(2) COMP.
+000600 PROCEDURE DIVISION.
+000700 MAIN-PARA.
+000800     IF WS-CODE = 1 OR 2
+000900         DISPLAY 'YES'
+001000     END-IF.
+001100     STOP RUN.
+`;
+    const unit = parseSource(source);
+    const diags = noAbbreviatedConditionsRule.check(unit);
+    expect(diags.length).toBeGreaterThanOrEqual(1);
+    expect(diags[0].ruleId).toBe('no-abbreviated-conditions');
+  });
+
+  test('no diagnostic when no IF statements present', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 PROCEDURE DIVISION.
+000400 MAIN-PARA.
+000500     STOP RUN.
+`;
+    const unit = parseSource(source);
+    expect(noAbbreviatedConditionsRule.check(unit)).toHaveLength(0);
+  });
+
+  test('no diagnostic for OR NOT (negation, not abbreviation)', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 DATA DIVISION.
+000400 WORKING-STORAGE SECTION.
+000500 01 WS-FLAG PIC 9(1) COMP.
+000600 PROCEDURE DIVISION.
+000700 MAIN-PARA.
+000800     IF WS-FLAG = 1 OR NOT WS-FLAG = 0
+000900         DISPLAY 'YES'
+001000     END-IF.
+001100     STOP RUN.
+`;
+    const unit = parseSource(source);
+    expect(noAbbreviatedConditionsRule.check(unit)).toHaveLength(0);
+  });
+});

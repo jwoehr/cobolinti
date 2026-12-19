@@ -132,6 +132,8 @@ export interface CompilationUnit extends AstNode {
 export interface IdentificationDivisionNode extends AstNode {
   type: NodeType.IdentificationDivision;
   programId?: string;
+  /** Value of the AUTHOR paragraph, if present. */
+  author?: string;
 }
 
 export interface DataItemNode extends AstNode {
@@ -149,6 +151,8 @@ export interface DataItemNode extends AstNode {
   hasOccurs?: boolean;
   /** True when OCCURS … INDEXED BY is present. */
   hasIndexedBy?: boolean;
+  /** True when a GLOBAL clause is present on this item. */
+  isGlobal?: boolean;
 }
 
 export interface DataDivisionNode extends AstNode {
@@ -226,6 +230,16 @@ export interface GenericStatementNode extends AstNode {
    * Set for MOVE, ADD, and SUBTRACT statements only.
    */
   hasCorresponding?: boolean;
+  /**
+   * True when ON SIZE ERROR appears in the statement body.
+   * Set for COMPUTE statements only.
+   */
+  hasOnSizeError?: boolean;
+  /**
+   * Raw uppercased condition tokens joined by spaces, for IF statements.
+   * Captures everything between IF and the first THEN / statement verb / full stop.
+   */
+  conditionText?: string;
 }
 
 export interface ExecSqlStatementNode extends AstNode {

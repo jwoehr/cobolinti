@@ -22,6 +22,11 @@ import { sqlSelectStarRule } from './sqlSelectStar.js';
 import { sqlMissingWheneverRule } from './sqlMissingWhenever.js';
 import { noRedefinesOn01Rule } from './noRedefinesOn01.js';
 import { noOccursWithoutIndexedByRule } from './noOccursWithoutIndexedBy.js';
+import { requireAuthorRule } from './requireAuthor.js';
+import { noGlobalDataRule } from './noGlobalData.js';
+import { noStringUnstringRule } from './noStringUnstring.js';
+import { noComputeWithoutOnSizeErrorRule } from './noComputeWithoutOnSizeError.js';
+import { noAbbreviatedConditionsRule } from './noAbbreviatedConditions.js';
 
 /** All built-in lint rules. */
 export const ALL_RULES: LintRule[] = [
@@ -44,6 +49,11 @@ export const ALL_RULES: LintRule[] = [
   sqlMissingWheneverRule,
   noRedefinesOn01Rule,
   noOccursWithoutIndexedByRule,
+  requireAuthorRule,
+  noGlobalDataRule,
+  noStringUnstringRule,
+  noComputeWithoutOnSizeErrorRule,
+  noAbbreviatedConditionsRule,
 ];
 
 /** Map of rule id → rule, for fast lookup. */
@@ -71,4 +81,9 @@ export {
   sqlMissingWheneverRule,
   noRedefinesOn01Rule,
   noOccursWithoutIndexedByRule,
+  requireAuthorRule,
+  noGlobalDataRule,
+  noStringUnstringRule,
+  noComputeWithoutOnSizeErrorRule,
+  noAbbreviatedConditionsRule,
 };

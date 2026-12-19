@@ -170,7 +170,7 @@ export class Parser {
       range: startRange,
     };
 
-    // Look for PROGRAM-ID . name .
+    // Look for PROGRAM-ID and AUTHOR paragraphs.
     while (this.peek().type !== TokenType.EOF) {
       const upper = this.peek().value.toUpperCase();
       if (['ENVIRONMENT', 'DATA', 'PROCEDURE'].includes(upper)) break;
@@ -184,6 +184,24 @@ export class Parser {
           node.programId = nameTok.value.toUpperCase();
         }
         this.skipToFullStop();
+        continue;
+      }
+
+      if (upper === 'AUTHOR') {
+        this.advance(); // AUTHOR
+        // skip dot if present
+        if (this.peek().type === TokenType.Punctuation && this.peek().value === '.') this.advance();
+        // Collect all tokens until full stop as the author text
+        const parts: string[] = [];
+        while (this.peek().type !== TokenType.EOF) {
+          const t = this.peek();
+          if (t.type === TokenType.Punctuation && t.value === '.') { this.advance(); break; }
+          if (['ENVIRONMENT', 'DATA', 'PROCEDURE', 'DATE-WRITTEN', 'DATE-COMPILED',
+               'INSTALLATION', 'REMARKS', 'SECURITY', 'PROGRAM-ID'].includes(t.value.toUpperCase())) break;
+          parts.push(t.value);
+          this.advance();
+        }
+        node.author = parts.join(' ').trim() || undefined;
         continue;
       }
 
@@ -297,6 +315,7 @@ export class Parser {
     let redefines: string | undefined;
     let hasOccurs = false;
     let hasIndexedBy = false;
+    let isGlobal = false;
     const itemTokens: string[] = [];
 
     while (this.peek().type !== TokenType.EOF) {
@@ -368,8 +387,11 @@ export class Parser {
             if (['VALUE', 'VALUES', 'OCCURS', 'REDEFINES', 'RENAMES', 'SIGN', 'USAGE', 'JUSTIFIED', 'JUST', 'BLANK', 'SYNCHRONIZED', 'SYNC'].includes(up)) break;
             if (INLINE_USAGE_NAMES.has(up)) break;
           }
-          // Stop at identifier-form usage names (e.g. COMP-3, PACKED-DECIMAL)
-          if (pt.type === TokenType.Identifier && INLINE_USAGE_NAMES.has(pt.value.toUpperCase())) break;
+          // Stop at identifier-form usage names (e.g. COMP-3, PACKED-DECIMAL) or GLOBAL
+          if (pt.type === TokenType.Identifier) {
+            const idu = pt.value.toUpperCase();
+            if (INLINE_USAGE_NAMES.has(idu) || idu === 'GLOBAL') break;
+          }
           picParts.push(pt.value);
           this.advance();
         }
@@ -390,6 +412,9 @@ export class Parser {
           this.advance();
         }
         usageClause = usageParts.join(' ').trim();
+      } else if ((t.type === TokenType.Keyword || t.type === TokenType.Identifier) && tup === 'GLOBAL') {
+        isGlobal = true;
+        this.advance();
       } else {
         // Detect inline COMP / BINARY / COMP-3 etc. without the USAGE keyword.
         // These may be Keyword tokens (single-word forms like BINARY, DISPLAY, INDEX)
@@ -418,6 +443,7 @@ export class Parser {
       redefines,
       hasOccurs: hasOccurs || undefined,
       hasIndexedBy: hasIndexedBy || undefined,
+      isGlobal: isGlobal || undefined,
       range: startRange,
     };
   }
@@ -745,15 +771,60 @@ export class Parser {
         hasCorresponding = true;
       }
     }
-    // Consume tokens until full stop, collecting identifiers
+    // Consume tokens until full stop, collecting identifiers.
+    // For COMPUTE: also detect ON SIZE ERROR.
+    // For IF: capture condition text for abbreviated-condition detection.
+    let hasOnSizeError: boolean | undefined;
+    let conditionText: string | undefined;
+    if (verb === 'COMPUTE') hasOnSizeError = false;
+    if (verb === 'IF') {
+      // Capture all tokens up to THEN or a statement verb or full stop as the condition.
+      const condParts: string[] = [];
+      this.advance(); // consume IF
+      while (this.peek().type !== TokenType.EOF) {
+        const pt = this.peek();
+        if (pt.type === TokenType.Punctuation && pt.value === '.') break;
+        const ptu = pt.value.toUpperCase();
+        if (ptu === 'THEN') { this.advance(); break; }
+        // Stop collecting condition text when we hit a statement verb (nested IF body starts)
+        if (STATEMENT_VERBS.has(ptu) && condParts.length > 0) break;
+        if (pt.type === TokenType.Identifier) referencedNames.add(ptu);
+        condParts.push(ptu);
+        this.advance();
+      }
+      conditionText = condParts.join(' ');
+      // Consume remainder of IF statement body until full stop
+      while (this.peek().type !== TokenType.EOF) {
+        const pt = this.peek();
+        if (pt.type === TokenType.Punctuation && pt.value === '.') { this.advance(); break; }
+        if (pt.type === TokenType.Identifier) referencedNames.add(pt.value.toUpperCase());
+        this.advance();
+      }
+      return { type: NodeType.GenericStatement, range: t.range, verb, hasCorresponding, conditionText } as GenericStatementNode;
+    }
     this.advance();
     while (this.peek().type !== TokenType.EOF) {
       const pt = this.peek();
       if (pt.type === TokenType.Punctuation && pt.value === '.') { this.advance(); break; }
-      if (pt.type === TokenType.Identifier) referencedNames.add(pt.value.toUpperCase());
+      const ptu = pt.value.toUpperCase();
+      if (pt.type === TokenType.Identifier) referencedNames.add(ptu);
+      // COMPUTE: detect ON SIZE ERROR sequence
+      if (verb === 'COMPUTE' && ptu === 'ON') {
+        const next1 = this.peek(1).value.toUpperCase();
+        const next2 = this.peek(2).value.toUpperCase();
+        if (next1 === 'SIZE' && next2 === 'ERROR') {
+          hasOnSizeError = true;
+        }
+      }
+      // COMPUTE: also accept SIZE ERROR without ON (some styles omit ON)
+      if (verb === 'COMPUTE' && ptu === 'SIZE') {
+        if (this.peek(1).value.toUpperCase() === 'ERROR') {
+          hasOnSizeError = true;
+        }
+      }
       this.advance();
     }
-    return { type: NodeType.GenericStatement, range: t.range, verb, hasCorresponding } as GenericStatementNode;
+    return { type: NodeType.GenericStatement, range: t.range, verb, hasCorresponding, hasOnSizeError, conditionText } as GenericStatementNode;
   }
 }
 
