@@ -1029,3 +1029,327 @@ describe('no-pic-without-usage rule', () => {
     expect(diags[0].message).toContain('WS-AMT');
   });
 });
+
+import { sqlSelectStarRule } from '../src/rules/sqlSelectStar.js';
+import { sqlMissingWheneverRule } from '../src/rules/sqlMissingWhenever.js';
+import { noRedefinesOn01Rule } from '../src/rules/noRedefinesOn01.js';
+import { noOccursWithoutIndexedByRule } from '../src/rules/noOccursWithoutIndexedBy.js';
+
+// ---------------------------------------------------------------------------
+// sql-select-star
+// ---------------------------------------------------------------------------
+
+describe('sql-select-star rule', () => {
+
+  test('no diagnostic when no EXEC SQL present', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 PROCEDURE DIVISION.
+000400 MAIN-PARA.
+000500     STOP RUN.
+`;
+    const unit = parseSource(source);
+    expect(sqlSelectStarRule.check(unit)).toHaveLength(0);
+  });
+
+  test('reports diagnostic for SELECT * in embedded SQL', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 DATA DIVISION.
+000400 WORKING-STORAGE SECTION.
+000500 01 SQLCA.
+000600    05 SQLCODE PIC S9(9) COMP.
+000700 PROCEDURE DIVISION.
+000800 MAIN-PARA.
+000900     EXEC SQL SELECT * FROM MYTABLE WHERE ID = 1 END-EXEC.
+001000     STOP RUN.
+`;
+    const unit = parseSource(source);
+    const diags = sqlSelectStarRule.check(unit);
+    expect(diags.length).toBeGreaterThanOrEqual(1);
+    expect(diags[0].ruleId).toBe('sql-select-star');
+  });
+
+  test('no diagnostic for SELECT with explicit column list', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 DATA DIVISION.
+000400 WORKING-STORAGE SECTION.
+000500 01 SQLCA.
+000600    05 SQLCODE PIC S9(9) COMP.
+000700 01 WS-NAME PIC X(10).
+000800 PROCEDURE DIVISION.
+000900 MAIN-PARA.
+001000     EXEC SQL SELECT NAME INTO :WS-NAME FROM MYTABLE WHERE ID = 1 END-EXEC.
+001100     STOP RUN.
+`;
+    const unit = parseSource(source);
+    expect(sqlSelectStarRule.check(unit)).toHaveLength(0);
+  });
+
+  test('no diagnostic for COUNT(*) aggregate (not a bare SELECT *)', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 DATA DIVISION.
+000400 WORKING-STORAGE SECTION.
+000500 01 SQLCA.
+000600    05 SQLCODE PIC S9(9) COMP.
+000700 01 WS-CNT PIC S9(9) COMP.
+000800 PROCEDURE DIVISION.
+000900 MAIN-PARA.
+001000     EXEC SQL SELECT COUNT(*) INTO :WS-CNT FROM MYTABLE END-EXEC.
+001100     STOP RUN.
+`;
+    const unit = parseSource(source);
+    expect(sqlSelectStarRule.check(unit)).toHaveLength(0);
+  });
+
+  test('reports SELECT * inside a named section', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 DATA DIVISION.
+000400 WORKING-STORAGE SECTION.
+000500 01 SQLCA.
+000600    05 SQLCODE PIC S9(9) COMP.
+000700 PROCEDURE DIVISION.
+000800 READ-SECT SECTION.
+000900 READ-PARA.
+001000     EXEC SQL SELECT * FROM ORDERS END-EXEC.
+001100     STOP RUN.
+`;
+    const unit = parseSource(source);
+    const diags = sqlSelectStarRule.check(unit);
+    expect(diags.length).toBeGreaterThanOrEqual(1);
+    expect(diags[0].ruleId).toBe('sql-select-star');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// sql-missing-whenever
+// ---------------------------------------------------------------------------
+
+describe('sql-missing-whenever rule', () => {
+
+  test('no diagnostic when no EXEC SQL present', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 PROCEDURE DIVISION.
+000400 MAIN-PARA.
+000500     STOP RUN.
+`;
+    const unit = parseSource(source);
+    expect(sqlMissingWheneverRule.check(unit)).toHaveLength(0);
+  });
+
+  test('reports when executable SQL is present and no WHENEVER SQLERROR', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 DATA DIVISION.
+000400 WORKING-STORAGE SECTION.
+000500 01 SQLCA.
+000600    05 SQLCODE PIC S9(9) COMP.
+000700 PROCEDURE DIVISION.
+000800 MAIN-PARA.
+000900     EXEC SQL SELECT 1 FROM SYSIBM.SYSDUMMY1 END-EXEC.
+001000     STOP RUN.
+`;
+    const unit = parseSource(source);
+    const diags = sqlMissingWheneverRule.check(unit);
+    // Expects at least SQLERROR and NOT FOUND diagnostics
+    expect(diags.length).toBeGreaterThanOrEqual(1);
+    expect(diags.some(d => d.ruleId === 'sql-missing-whenever')).toBe(true);
+    expect(diags.some(d => d.message.includes('SQLERROR'))).toBe(true);
+  });
+
+  test('no diagnostic when WHENEVER SQLERROR and WHENEVER NOT FOUND are present', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 DATA DIVISION.
+000400 WORKING-STORAGE SECTION.
+000500 01 SQLCA.
+000600    05 SQLCODE PIC S9(9) COMP.
+000700 PROCEDURE DIVISION.
+000800 MAIN-PARA.
+000900     EXEC SQL WHENEVER SQLERROR GOTO SQL-ERROR END-EXEC.
+001000     EXEC SQL WHENEVER NOT FOUND GOTO NOT-FOUND END-EXEC.
+001100     EXEC SQL SELECT 1 FROM SYSIBM.SYSDUMMY1 END-EXEC.
+001200     STOP RUN.
+001300 SQL-ERROR.
+001400     STOP RUN.
+001500 NOT-FOUND.
+001600     STOP RUN.
+`;
+    const unit = parseSource(source);
+    expect(sqlMissingWheneverRule.check(unit)).toHaveLength(0);
+  });
+
+  test('reports only NOT FOUND when SQLERROR is present but NOT FOUND is missing', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 DATA DIVISION.
+000400 WORKING-STORAGE SECTION.
+000500 01 SQLCA.
+000600    05 SQLCODE PIC S9(9) COMP.
+000700 PROCEDURE DIVISION.
+000800 MAIN-PARA.
+000900     EXEC SQL WHENEVER SQLERROR GOTO SQL-ERROR END-EXEC.
+001000     EXEC SQL SELECT 1 FROM SYSIBM.SYSDUMMY1 END-EXEC.
+001100     STOP RUN.
+001200 SQL-ERROR.
+001300     STOP RUN.
+`;
+    const unit = parseSource(source);
+    const diags = sqlMissingWheneverRule.check(unit);
+    expect(diags).toHaveLength(1);
+    expect(diags[0].message).toContain('NOT FOUND');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// no-redefines-on-01
+// ---------------------------------------------------------------------------
+
+describe('no-redefines-on-01 rule', () => {
+
+  test('no diagnostic when no REDEFINES present', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 DATA DIVISION.
+000400 WORKING-STORAGE SECTION.
+000500 01 WS-NAME PIC X(20).
+000600 PROCEDURE DIVISION.
+000700 MAIN-PARA.
+000800     STOP RUN.
+`;
+    const unit = parseSource(source);
+    expect(noRedefinesOn01Rule.check(unit)).toHaveLength(0);
+  });
+
+  test('reports level-01 REDEFINES in WORKING-STORAGE', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 DATA DIVISION.
+000400 WORKING-STORAGE SECTION.
+000500 01 WS-DATE PIC X(8).
+000600 01 WS-DATE-NUM REDEFINES WS-DATE PIC 9(8).
+000700 PROCEDURE DIVISION.
+000800 MAIN-PARA.
+000900     STOP RUN.
+`;
+    const unit = parseSource(source);
+    const diags = noRedefinesOn01Rule.check(unit);
+    expect(diags.length).toBeGreaterThanOrEqual(1);
+    expect(diags[0].ruleId).toBe('no-redefines-on-01');
+    expect(diags[0].message).toContain('WS-DATE-NUM');
+    expect(diags[0].message).toContain('WS-DATE');
+  });
+
+  test('no diagnostic for REDEFINES at a lower level (sub-item)', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 DATA DIVISION.
+000400 WORKING-STORAGE SECTION.
+000500 01 WS-GROUP.
+000600    05 WS-BYTES PIC X(4).
+000700    05 WS-NUM REDEFINES WS-BYTES PIC 9(4).
+000800 PROCEDURE DIVISION.
+000900 MAIN-PARA.
+001000     STOP RUN.
+`;
+    const unit = parseSource(source);
+    expect(noRedefinesOn01Rule.check(unit)).toHaveLength(0);
+  });
+
+  test('no diagnostic when no data division', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 PROCEDURE DIVISION.
+000400 MAIN-PARA.
+000500     STOP RUN.
+`;
+    const unit = parseSource(source);
+    expect(noRedefinesOn01Rule.check(unit)).toHaveLength(0);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// no-occurs-without-indexed-by
+// ---------------------------------------------------------------------------
+
+describe('no-occurs-without-indexed-by rule', () => {
+
+  test('no diagnostic when no OCCURS present', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 DATA DIVISION.
+000400 WORKING-STORAGE SECTION.
+000500 01 WS-NAME PIC X(20).
+000600 PROCEDURE DIVISION.
+000700 MAIN-PARA.
+000800     STOP RUN.
+`;
+    const unit = parseSource(source);
+    expect(noOccursWithoutIndexedByRule.check(unit)).toHaveLength(0);
+  });
+
+  test('reports OCCURS without INDEXED BY', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 DATA DIVISION.
+000400 WORKING-STORAGE SECTION.
+000500 01 WS-TABLE.
+000600    05 WS-ENTRY OCCURS 10 TIMES PIC X(10).
+000700 PROCEDURE DIVISION.
+000800 MAIN-PARA.
+000900     STOP RUN.
+`;
+    const unit = parseSource(source);
+    const diags = noOccursWithoutIndexedByRule.check(unit);
+    expect(diags.length).toBeGreaterThanOrEqual(1);
+    expect(diags[0].ruleId).toBe('no-occurs-without-indexed-by');
+    expect(diags[0].message).toContain('WS-ENTRY');
+  });
+
+  test('no diagnostic when OCCURS … INDEXED BY is present', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 DATA DIVISION.
+000400 WORKING-STORAGE SECTION.
+000500 01 WS-TABLE.
+000600    05 WS-ENTRY OCCURS 10 TIMES INDEXED BY WS-IDX PIC X(10).
+000700 PROCEDURE DIVISION.
+000800 MAIN-PARA.
+000900     STOP RUN.
+`;
+    const unit = parseSource(source);
+    expect(noOccursWithoutIndexedByRule.check(unit)).toHaveLength(0);
+  });
+
+  test('no diagnostic when no data division present', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 PROCEDURE DIVISION.
+000400 MAIN-PARA.
+000500     STOP RUN.
+`;
+    const unit = parseSource(source);
+    expect(noOccursWithoutIndexedByRule.check(unit)).toHaveLength(0);
+  });
+});

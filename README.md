@@ -1,32 +1,44 @@
 # cobolinti
 
-IBM i COBOL linter — static analysis and diagnostics for IBM i COBOL source files.
+IBM i COBOL linter — static analysis and diagnostics for IBM i COBOL source
+files.
 
- Copyright 2026 Jack Woehr [jwoehr@softwoehr.com](mailto:jwoehr@softwoehr.com)
+Copyright 2026 Jack Woehr [jwoehr@softwoehr.com](mailto:jwoehr@softwoehr.com)
 
-   Licensed under the Apache License, Version 2.0 (the "License");
-   you may not use the files of this project except in compliance with the License. You may obtain a copy of the License at
+Licensed under the Apache License, Version 2.0 (the "License"); you may not use
+the files of this project except in compliance with the License. You may obtain
+a copy of the License at
 
 [http://www.apache.org/licenses/LICENSE-2.0](http://www.apache.org/licenses/LICENSE-2.0)
 
-   Unless required by applicable law or agreed to in writing, software
-   distributed under the License is distributed on an "AS IS" BASIS,
-   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   See the License for the specific language governing permissions and
-   limitations under the License.
+Unless required by applicable law or agreed to in writing, software distributed
+under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR
+CONDITIONS OF ANY KIND, either express or implied. See the License for the
+specific language governing permissions and limitations under the License.
 
 ## First, a word from the Human
 
-Most of this document is AI generated (as you can easily tell) so here is my own entirely human-generated section.
+Most of this document is AI generated (as you can easily tell) so here is my own
+entirely human-generated section.
 
-I started this project based on my professional interest in maintaining and modernizing IBM i COBOL, supported by:
+I started this project based on my professional interest in maintaining and
+modernizing IBM i COBOL, supported by:
 
-- the belief that generative AI agentic code assistance nowadays makes the output language a matter of mere convenience, and
-- the understanding based on decades of software engineering that modernizing and modularizing an extant and proven code base is almost always more satisfactory and economical than rearchitecting and recoding.
+- the belief that generative AI agentic code assistance nowadays makes the
+  output language a matter of mere convenience, and
+- the understanding based on decades of software engineering that modernizing
+  and modularizing an extant and proven code base is almost always more
+  satisfactory and economical than rearchitecting and recoding.
 
-In other words, why exit the COBOL platform, which is simple, solid, predictable, and reliable when junior engineers, who come to the job already familiar with agentic coding, can become productive on the platform within a matter of weeks assisted by modern tools that make learning easy and alleviate the tedium once associated with COBOL programming?
+In other words, why exit the COBOL platform, which is simple, solid,
+predictable, and reliable when junior engineers, who come to the job already
+familiar with agentic coding, can become productive on the platform within a
+matter of weeks assisted by modern tools that make learning easy and alleviate
+the tedium once associated with COBOL programming?
 
-Most likely this `cobolinti` project will remain a tiny snowflake in the blizzard of machine-assisted creativity unleashed upon our discipline by agentic coding. If `cobolinti` continues, it will be because YOU are interested and
+Most likely this `cobolinti` project will remain a tiny snowflake in the
+blizzard of machine-assisted creativity unleashed upon our discipline by agentic
+coding. If `cobolinti` continues, it will be because YOU are interested and
 
 - you use `cobolinti` and popularize the project
 - you interact with the project via the issue tracker
@@ -36,35 +48,43 @@ Most likely this `cobolinti` project will remain a tiny snowflake in the blizzar
 
 ## Overview
 
-`cobolinti` is an open-source linter for IBM i COBOL (ILE COBOL, formerly SAA/400 COBOL).
-It fills a tooling gap: unlike z/OS COBOL, IBM i COBOL has no widely available static analysis
-tool, linter, or language-server diagnostic provider.
+`cobolinti` is an open-source linter for IBM i COBOL (ILE COBOL, formerly
+SAA/400 COBOL). It fills a tooling gap: unlike z/OS COBOL, IBM i COBOL has no
+widely available static analysis tool, linter, or language-server diagnostic
+provider.
 
 The project is usable as:
 
-- **A CLI tool** — lint `.cblle` / `.sqlcblle` / `.cbl` files in a CI/CD pipeline or from the terminal
-- **A Node.js library** — integrate into VS Code extensions (e.g. Code for IBM i) or other tooling
-- **An LSP server base** — the diagnostic output is LSP-compatible (future phase)
+- **A CLI tool** — lint `.cblle` / `.sqlcblle` / `.cbl` files in a CI/CD
+  pipeline or from the terminal
+- **A Node.js library** — integrate into VS Code extensions (e.g. Code for IBM
+  i) or other tooling
+- **An LSP server base** — the diagnostic output is LSP-compatible (future
+  phase)
 
 ## Features
 
-| Rule                        | Severity  | Description                                                                        |
-| --------------------------- | --------- | ---------------------------------------------------------------------------------- |
-| `no-alter`                  | warning   | Flags the obsolete `ALTER` statement                                               |
-| `no-examine`                | warning   | Flags the obsolete `EXAMINE` verb (use `INSPECT` instead)                          |
-| `no-level-77`               | info      | Flags level-77 data items; use level-01 elementary items instead                   |
-| `no-unqualified-goto`       | warning   | Flags bare `GO TO` without `DEPENDING ON`                                          |
-| `no-unused-working-storage` | info      | Reports unreferenced `WORKING-STORAGE` items                                       |
-| `paragraph-too-long`        | info      | Reports paragraphs exceeding 50 statements (configurable via `options.max`)        |
-| `require-stop-run`          | warning   | Checks that the program ends with `STOP RUN` or `GOBACK`                           |
-| `sql-missing-sqlca`         | warning   | Checks that programs using `EXEC SQL` declare `SQLCA`                              |
-| `dynamic-call-literal`      | info      | Flags `CALL identifier` (dynamic binding); prefer `CALL 'LITERAL'` on IBM i        |
-| `no-perform-thru`           | warning   | Flags `PERFORM para THRU para` range coupling; prefer explicit PERFORM by name     |
-| `no-move-corresponding`     | info      | Flags `MOVE/ADD/SUBTRACT CORRESPONDING`; fragile implicit field matching           |
-| `require-program-id`        | warning   | Checks that an explicit `PROGRAM-ID` paragraph is present                         |
-| `no-next-sentence`          | warning   | Flags the obsolete `NEXT SENTENCE` statement; use `CONTINUE`                      |
-| `no-open-without-close`     | warning   | Checks that every `OPEN`ed file has a corresponding `CLOSE`                       |
-| `no-pic-without-usage`      | info      | Flags numeric `PIC 9…` items without an explicit `USAGE` clause (defaults to slow DISPLAY on IBM i) |
+| Rule                           | Severity | Description                                                                                           |
+| ------------------------------ | -------- | ----------------------------------------------------------------------------------------------------- |
+| `no-alter`                     | warning  | Flags the obsolete `ALTER` statement                                                                  |
+| `no-examine`                   | warning  | Flags the obsolete `EXAMINE` verb (use `INSPECT` instead)                                             |
+| `no-level-77`                  | info     | Flags level-77 data items; use level-01 elementary items instead                                      |
+| `no-unqualified-goto`          | warning  | Flags bare `GO TO` without `DEPENDING ON`                                                             |
+| `no-unused-working-storage`    | info     | Reports unreferenced `WORKING-STORAGE` items                                                          |
+| `paragraph-too-long`           | info     | Reports paragraphs exceeding 50 statements (configurable via `options.max`)                           |
+| `require-stop-run`             | warning  | Checks that the program ends with `STOP RUN` or `GOBACK`                                              |
+| `sql-missing-sqlca`            | warning  | Checks that programs using `EXEC SQL` declare `SQLCA`                                                 |
+| `dynamic-call-literal`         | info     | Flags `CALL identifier` (dynamic binding); prefer `CALL 'LITERAL'` on IBM i                           |
+| `no-perform-thru`              | warning  | Flags `PERFORM para THRU para` range coupling; prefer explicit PERFORM by name                        |
+| `no-move-corresponding`        | info     | Flags `MOVE/ADD/SUBTRACT CORRESPONDING`; fragile implicit field matching                              |
+| `require-program-id`           | warning  | Checks that an explicit `PROGRAM-ID` paragraph is present                                             |
+| `no-next-sentence`             | warning  | Flags the obsolete `NEXT SENTENCE` statement; use `CONTINUE`                                          |
+| `no-open-without-close`        | warning  | Checks that every `OPEN`ed file has a corresponding `CLOSE`                                           |
+| `no-pic-without-usage`         | info     | Flags numeric `PIC 9…` items without an explicit `USAGE` clause (defaults to slow DISPLAY on IBM i)   |
+| `sql-select-star`              | warning  | Flags `SELECT *` in embedded SQL; explicit column lists are safer and schema-change resilient         |
+| `sql-missing-whenever`         | info     | Checks that programs with executable SQL have `WHENEVER SQLERROR` and `WHENEVER NOT FOUND` directives |
+| `no-redefines-on-01`           | info     | Flags level-01 `REDEFINES` clauses; top-level storage aliasing is a common source of bugs             |
+| `no-occurs-without-indexed-by` | info     | Flags `OCCURS` tables without `INDEXED BY`; INDEX access is faster than subscripting on IBM i         |
 
 ## Installation
 
@@ -109,73 +129,78 @@ MYPGM.CBLLE
 
 ### Default behaviour (no config file)
 
-When no `--config` flag is supplied, cobolinti runs with an empty
-configuration: **all 15 built-in rules are active at their default
-severities** (see the Features table above).  No `.cobolinti.json` file is
-required unless you need to change a severity, disable a rule, set a default
-source format, or add copybook paths.
+When no `--config` flag is supplied, cobolinti runs with an empty configuration:
+**all 19 built-in rules are active at their default severities** (see the
+Features table above). No `.cobolinti.json` file is required unless you need to
+change a severity, disable a rule, set a default source format, or add copybook
+paths.
 
 ### What a config file changes — and what it doesn't
 
-A `.cobolinti.json` file *overrides* specific settings; everything not
-mentioned keeps its built-in default:
+A `.cobolinti.json` file _overrides_ specific settings; everything not mentioned
+keeps its built-in default:
 
-| Scenario | Result |
-| -------- | ------ |
-| No `.cobolinti.json` / no `--config` flag | All rules run at their built-in default severities |
-| Config file present, **`"rules"` key absent** | Same as above — all rules run at their built-in default severities |
+| Scenario                                                   | Result                                                                                            |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| No `.cobolinti.json` / no `--config` flag                  | All rules run at their built-in default severities                                                |
+| Config file present, **`"rules"` key absent**              | Same as above — all rules run at their built-in default severities                                |
 | Config file present, `"rules"` present, **a rule omitted** | That rule runs at its built-in default severity (omitting a rule is not the same as disabling it) |
-| Config file present, rule listed with `"severity": "off"` | That rule is disabled; no diagnostic is emitted for it |
-| Config file present, rule listed with a severity value | That severity replaces the built-in default for that rule |
+| Config file present, rule listed with `"severity": "off"`  | That rule is disabled; no diagnostic is emitted for it                                            |
+| Config file present, rule listed with a severity value     | That severity replaces the built-in default for that rule                                         |
 
-In short: **the `"rules"` section is a selective override map, not an allow-list.**
-Any rule you do not mention continues to run as if no config existed.
+In short: **the `"rules"` section is a selective override map, not an
+allow-list.** Any rule you do not mention continues to run as if no config
+existed.
 
 ---
 
-Create a `.cobolinti.json` file in your project root.  All fields are
-optional — omit any that you do not need.
+Create a `.cobolinti.json` file in your project root. All fields are optional —
+omit any that you do not need.
 
 ```json
 {
   "defaultFormat": "Fixed",
   "copybookPaths": ["./copybooks", "./QCPYSRC"],
   "rules": {
-    "no-alter":                  { "severity": "error" },
-    "no-examine":                { "severity": "warning" },
-    "no-level-77":               { "severity": "info" },
-    "no-unqualified-goto":       { "severity": "warning" },
+    "no-alter": { "severity": "error" },
+    "no-examine": { "severity": "warning" },
+    "no-level-77": { "severity": "info" },
+    "no-unqualified-goto": { "severity": "warning" },
     "no-unused-working-storage": { "severity": "warning" },
-    "paragraph-too-long":        { "severity": "warning", "options": { "max": 30 } },
-    "require-stop-run":          { "severity": "warning" },
-    "sql-missing-sqlca":         { "severity": "warning" },
-    "dynamic-call-literal":      { "severity": "off" },
-    "no-perform-thru":           { "severity": "warning" },
-    "no-move-corresponding":     { "severity": "info" },
-    "require-program-id":        { "severity": "warning" },
-    "no-next-sentence":          { "severity": "warning" },
-    "no-open-without-close":     { "severity": "warning" },
-    "no-pic-without-usage":      { "severity": "info" }
+    "paragraph-too-long": { "severity": "warning", "options": { "max": 30 } },
+    "require-stop-run": { "severity": "warning" },
+    "sql-missing-sqlca": { "severity": "warning" },
+    "dynamic-call-literal": { "severity": "off" },
+    "no-perform-thru": { "severity": "warning" },
+    "no-move-corresponding": { "severity": "info" },
+    "require-program-id": { "severity": "warning" },
+    "no-next-sentence": { "severity": "warning" },
+    "no-open-without-close": { "severity": "warning" },
+    "no-pic-without-usage": { "severity": "info" },
+    "sql-select-star": { "severity": "warning" },
+    "sql-missing-whenever": { "severity": "info" },
+    "no-redefines-on-01": { "severity": "info" },
+    "no-occurs-without-indexed-by": { "severity": "info" }
   }
 }
 ```
 
 ### Top-level fields
 
-| Field            | Type             | Default   | Description                                                                 |
-| ---------------- | ---------------- | --------- | --------------------------------------------------------------------------- |
-| `defaultFormat`  | `"Fixed"` \| `"Free"` | `"Fixed"` | Source format assumed when `>>FREE` / `>>FIXED` directives are absent.  Fixed format uses columns 1–6 (sequence), column 7 (indicator), and columns 8–72 (code). |
-| `copybookPaths`  | `string[]`       | `[]`      | Directories (or file paths) searched when resolving `COPY` directives.  Relative paths are resolved from the working directory. |
-| `rules`          | `object`         | all rules at their default severities | Per-rule configuration map.  Keys are rule IDs (e.g. `"no-alter"`); values are [`RuleConfig`](#ruleid--ruleconfig) objects. |
+| Field           | Type                  | Default                               | Description                                                                                                                                                     |
+| --------------- | --------------------- | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `defaultFormat` | `"Fixed"` \| `"Free"` | `"Fixed"`                             | Source format assumed when `>>FREE` / `>>FIXED` directives are absent. Fixed format uses columns 1–6 (sequence), column 7 (indicator), and columns 8–72 (code). |
+| `copybookPaths` | `string[]`            | `[]`                                  | Directories (or file paths) searched when resolving `COPY` directives. Relative paths are resolved from the working directory.                                  |
+| `rules`         | `object`              | all rules at their default severities | Per-rule configuration map. Keys are rule IDs (e.g. `"no-alter"`); values are [`RuleConfig`](#ruleid--ruleconfig) objects.                                      |
 
 ### `"<ruleId>": RuleConfig`
 
 Each entry under `"rules"` is an object with the following fields:
 
-| Field      | Type                                      | Required | Description                                                   |
-| ---------- | ----------------------------------------- | -------- | ------------------------------------------------------------- |
-| `severity` | `"error"` \| `"warning"` \| `"info"` \| `"hint"` \| `"off"` | yes | Overrides the rule's built-in default severity.  Use `"off"` to disable the rule entirely. |
-| `options`  | `object`                                  | no       | Rule-specific tuning options (see table below).               |
+| Field      | Type                                                        | Required | Description                                                                               |
+| ---------- | ----------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------- |
+| `severity` | `"error"` \| `"warning"` \| `"info"` \| `"hint"` \| `"off"` | yes      | Overrides the rule's built-in default severity. Use `"off"` to disable the rule entirely. |
+| `options`  | `object`                                                    | no       | Rule-specific tuning options (see table below).                                           |
 
 ### Rule `options`
 
@@ -187,38 +212,38 @@ All other rules have no configurable options.
 
 ### Severity values
 
-| Value       | Meaning                                       |
-| ----------- | --------------------------------------------- |
-| `"error"`   | Exit code 1; shown as an error in editors     |
-| `"warning"` | Exit code 0; shown as a warning               |
-| `"info"`    | Exit code 0; shown as an information message  |
-| `"hint"`    | Exit code 0; shown as a hint                  |
-| `"off"`     | Rule is disabled; no diagnostic is emitted    |
+| Value       | Meaning                                      |
+| ----------- | -------------------------------------------- |
+| `"error"`   | Exit code 1; shown as an error in editors    |
+| `"warning"` | Exit code 0; shown as a warning              |
+| `"info"`    | Exit code 0; shown as an information message |
+| `"hint"`    | Exit code 0; shown as a hint                 |
+| `"off"`     | Rule is disabled; no diagnostic is emitted   |
 
 ## Library API
 
 ```typescript
-import { Linter, SourceFormat } from 'cobolinti';
+import { Linter, SourceFormat } from "cobolinti";
 
 const linter = new Linter({
   defaultFormat: SourceFormat.Fixed,
   rules: {
-    'no-alter': { severity: 'error' },
+    "no-alter": { severity: "error" },
   },
 });
 
 // Lint a string
-const result = linter.lintSource(cobolSource, 'MYPGM.CBLLE');
+const result = linter.lintSource(cobolSource, "MYPGM.CBLLE");
 console.log(result.diagnostics);
 
 // Lint a file on disk
-const fileResult = await linter.lintFile('./src/MYPGM.CBLLE');
+const fileResult = await linter.lintFile("./src/MYPGM.CBLLE");
 ```
 
 ### Pipeline access
 
 ```typescript
-import { tokenize, preprocess, parse } from 'cobolinti';
+import { tokenize, preprocess, parse } from "cobolinti";
 
 // Individual pipeline stages
 const { tokens, finalFormat, processOptions } = tokenize(source);
@@ -230,12 +255,13 @@ const ast = parse(pre.tokens, pre.sourceFormat, pre.processOptions);
 
 cobolinti supports both IBM i COBOL source formats:
 
-| Format              | Description                                            |
-| ------------------- | ------------------------------------------------------ |
-| **Fixed** (default) | Columns 1–6 sequence, col 7 indicator, cols 8–72 code  |
-| **Free**            | No column significance; full line available            |
+| Format              | Description                                           |
+| ------------------- | ----------------------------------------------------- |
+| **Fixed** (default) | Columns 1–6 sequence, col 7 indicator, cols 8–72 code |
+| **Free**            | No column significance; full line available           |
 
-Format switches (`>>FREE` / `>>FIXED`) within a source file are handled automatically.
+Format switches (`>>FREE` / `>>FIXED`) within a source file are handled
+automatically.
 
 The IBM i `PROCESS` statement (compiler directives on the first line) is parsed
 and its options are available in the AST.
@@ -299,13 +325,21 @@ npm exec cobolinti -- MYPGM.CBLLE
 - [x] `no-examine` rule — obsolete `EXAMINE` verb detection
 - [x] `no-level-77` rule — level-77 item discouragement
 - [x] `dynamic-call-literal` rule — dynamic vs. static `CALL` binding
-- [x] Rule `options` support — per-rule configuration (e.g. `paragraph-too-long` threshold)
+- [x] Rule `options` support — per-rule configuration (e.g. `paragraph-too-long`
+      threshold)
 - [x] `no-perform-thru` rule — flag `PERFORM para THRU para` range coupling
 - [x] `no-move-corresponding` rule — flag `MOVE/ADD/SUBTRACT CORRESPONDING`
 - [x] `require-program-id` rule — explicit PROGRAM-ID required on IBM i
 - [x] `no-next-sentence` rule — obsolete `NEXT SENTENCE` statement
 - [x] `no-open-without-close` rule — unclosed file open data paths on IBM i
-- [x] `no-pic-without-usage` rule — numeric PIC without USAGE defaults to slow DISPLAY
+- [x] `no-pic-without-usage` rule — numeric PIC without USAGE defaults to slow
+      DISPLAY
+- [x] `sql-select-star` rule — flag `SELECT *` in embedded SQL
+- [x] `sql-missing-whenever` rule — flag missing `WHENEVER SQLERROR` /
+      `WHENEVER NOT FOUND`
+- [x] `no-redefines-on-01` rule — flag level-01 REDEFINES aliasing
+- [x] `no-occurs-without-indexed-by` rule — flag OCCURS tables lacking INDEXED
+      BY
 - [ ] `>>DEFINE` / conditional compilation handling
 
 ## License

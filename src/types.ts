@@ -143,6 +143,12 @@ export interface DataItemNode extends AstNode {
   picClause?: string;
   /** Normalised USAGE clause value, e.g. "BINARY", "COMP-3", "DISPLAY", "INDEX". */
   usageClause?: string;
+  /** The name of the item being redefined, when a REDEFINES clause is present. */
+  redefines?: string;
+  /** True when an OCCURS clause is present (table / array item). */
+  hasOccurs?: boolean;
+  /** True when OCCURS … INDEXED BY is present. */
+  hasIndexedBy?: boolean;
 }
 
 export interface DataDivisionNode extends AstNode {

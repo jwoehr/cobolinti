@@ -294,6 +294,9 @@ export class Parser {
     // Collect remainder of item definition up to full stop
     let picClause: string | undefined;
     let usageClause: string | undefined;
+    let redefines: string | undefined;
+    let hasOccurs = false;
+    let hasIndexedBy = false;
     const itemTokens: string[] = [];
 
     while (this.peek().type !== TokenType.EOF) {
@@ -303,6 +306,46 @@ export class Parser {
         break;
       }
       const tup = t.value.toUpperCase();
+      // REDEFINES <name>
+      if ((t.type === TokenType.Keyword || t.type === TokenType.Identifier) && tup === 'REDEFINES') {
+        this.advance(); // REDEFINES
+        const nameTok = this.peek();
+        if (nameTok.type === TokenType.Identifier || nameTok.type === TokenType.Keyword) {
+          redefines = nameTok.value.toUpperCase();
+          this.advance();
+        }
+        continue;
+      }
+      // OCCURS — detect and scan for INDEXED BY
+      // Note: OCCURS is not in the KEYWORDS set, so it arrives as Identifier.
+      if ((t.type === TokenType.Keyword || t.type === TokenType.Identifier) && tup === 'OCCURS') {
+        hasOccurs = true;
+        this.advance(); // OCCURS
+        // Scan OCCURS clause until full stop or next data-division keyword
+        while (this.peek().type !== TokenType.EOF) {
+          const ot = this.peek();
+          if (ot.type === TokenType.Punctuation && ot.value === '.') break;
+          const otu = ot.value.toUpperCase();
+          if (['PIC', 'PICTURE', 'VALUE', 'VALUES', 'USAGE', 'REDEFINES', 'SIGN'].includes(otu)) break;
+          if (otu === 'INDEXED') {
+            this.advance(); // INDEXED
+            if (this.peek().value.toUpperCase() === 'BY') this.advance(); // BY
+            hasIndexedBy = true;
+            // consume the index name(s)
+            while (this.peek().type !== TokenType.EOF) {
+              const it = this.peek();
+              if (it.type === TokenType.Punctuation && it.value === '.') break;
+              const itu = it.value.toUpperCase();
+              if (['PIC', 'PICTURE', 'VALUE', 'VALUES', 'USAGE', 'REDEFINES', 'SIGN'].includes(itu)) break;
+              void itu; // index names are not tracked here
+              this.advance();
+            }
+            break;
+          }
+          this.advance();
+        }
+        continue;
+      }
       if (t.type === TokenType.Keyword && (tup === 'PIC' || tup === 'PICTURE')) {
         this.advance(); // PIC
         if (this.peek().value.toUpperCase() === 'IS') this.advance();
@@ -372,6 +415,9 @@ export class Parser {
       name,
       picClause,
       usageClause,
+      redefines,
+      hasOccurs: hasOccurs || undefined,
+      hasIndexedBy: hasIndexedBy || undefined,
       range: startRange,
     };
   }

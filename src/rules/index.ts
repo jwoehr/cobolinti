@@ -18,6 +18,10 @@ import { requireProgramIdRule } from './requireProgramId.js';
 import { noNextSentenceRule } from './noNextSentence.js';
 import { noOpenWithoutCloseRule } from './noOpenWithoutClose.js';
 import { noPicWithoutUsageRule } from './noPicWithoutUsage.js';
+import { sqlSelectStarRule } from './sqlSelectStar.js';
+import { sqlMissingWheneverRule } from './sqlMissingWhenever.js';
+import { noRedefinesOn01Rule } from './noRedefinesOn01.js';
+import { noOccursWithoutIndexedByRule } from './noOccursWithoutIndexedBy.js';
 
 /** All built-in lint rules. */
 export const ALL_RULES: LintRule[] = [
@@ -36,6 +40,10 @@ export const ALL_RULES: LintRule[] = [
   noNextSentenceRule,
   noOpenWithoutCloseRule,
   noPicWithoutUsageRule,
+  sqlSelectStarRule,
+  sqlMissingWheneverRule,
+  noRedefinesOn01Rule,
+  noOccursWithoutIndexedByRule,
 ];
 
 /** Map of rule id → rule, for fast lookup. */
@@ -59,4 +67,8 @@ export {
   noNextSentenceRule,
   noOpenWithoutCloseRule,
   noPicWithoutUsageRule,
+  sqlSelectStarRule,
+  sqlMissingWheneverRule,
+  noRedefinesOn01Rule,
+  noOccursWithoutIndexedByRule,
 };
