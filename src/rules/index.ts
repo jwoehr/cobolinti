@@ -27,6 +27,10 @@ import { noGlobalDataRule } from './noGlobalData.js';
 import { noStringUnstringRule } from './noStringUnstring.js';
 import { noComputeWithoutOnSizeErrorRule } from './noComputeWithoutOnSizeError.js';
 import { noAbbreviatedConditionsRule } from './noAbbreviatedConditions.js';
+import { noShortParagraphNameRule } from './noShortParagraphName.js';
+import { noHighLevelValueAllRule } from './noHighLevelValueAll.js';
+import { noGobackInSubprogramRule } from './noGobackInSubprogram.js';
+import { noFallThroughEvaluateRule } from './noFallThroughEvaluate.js';
 
 /** All built-in lint rules. */
 export const ALL_RULES: LintRule[] = [
@@ -54,6 +58,10 @@ export const ALL_RULES: LintRule[] = [
   noStringUnstringRule,
   noComputeWithoutOnSizeErrorRule,
   noAbbreviatedConditionsRule,
+  noShortParagraphNameRule,
+  noHighLevelValueAllRule,
+  noGobackInSubprogramRule,
+  noFallThroughEvaluateRule,
 ];
 
 /** Map of rule id → rule, for fast lookup. */
@@ -86,4 +94,8 @@ export {
   noStringUnstringRule,
   noComputeWithoutOnSizeErrorRule,
   noAbbreviatedConditionsRule,
+  noShortParagraphNameRule,
+  noHighLevelValueAllRule,
+  noGobackInSubprogramRule,
+  noFallThroughEvaluateRule,
 };

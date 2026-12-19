@@ -31,6 +31,7 @@ import {
   StopRunStatementNode,
   GobackStatementNode,
   ExamineStatementNode,
+  EvaluateStatementNode,
   CallStatementNode,
   PerformStatementNode,
   GenericStatementNode,
@@ -316,6 +317,7 @@ export class Parser {
     let hasOccurs = false;
     let hasIndexedBy = false;
     let isGlobal = false;
+    let valueClause: string | undefined;
     const itemTokens: string[] = [];
 
     while (this.peek().type !== TokenType.EOF) {
@@ -412,6 +414,23 @@ export class Parser {
           this.advance();
         }
         usageClause = usageParts.join(' ').trim();
+      } else if (t.type === TokenType.Keyword && (tup === 'VALUE' || tup === 'VALUES')) {
+        this.advance(); // VALUE / VALUES
+        if (this.peek().value.toUpperCase() === 'IS' || this.peek().value.toUpperCase() === 'ARE') this.advance();
+        // Collect value tokens until full stop or next data-division keyword
+        const valueParts: string[] = [];
+        const VALUE_STOPS = new Set(['PIC', 'PICTURE', 'USAGE', 'OCCURS', 'REDEFINES', 'SIGN',
+          'JUSTIFIED', 'JUST', 'BLANK', 'SYNCHRONIZED', 'SYNC', 'GLOBAL']);
+        while (this.peek().type !== TokenType.EOF) {
+          const pt = this.peek();
+          if (pt.type === TokenType.Punctuation && pt.value === '.') break;
+          const ptu = pt.value.toUpperCase();
+          if (pt.type === TokenType.Keyword && VALUE_STOPS.has(ptu)) break;
+          if (pt.type === TokenType.Identifier && VALUE_STOPS.has(ptu)) break;
+          valueParts.push(ptu);
+          this.advance();
+        }
+        valueClause = valueParts.join(' ').trim();
       } else if ((t.type === TokenType.Keyword || t.type === TokenType.Identifier) && tup === 'GLOBAL') {
         isGlobal = true;
         this.advance();
@@ -444,6 +463,7 @@ export class Parser {
       hasOccurs: hasOccurs || undefined,
       hasIndexedBy: hasIndexedBy || undefined,
       isGlobal: isGlobal || undefined,
+      valueClause,
       range: startRange,
     };
   }
@@ -454,12 +474,25 @@ export class Parser {
 
   private parseProcedureDivision(unit: CompilationUnit): ProcedureDivisionNode {
     const startRange = this.currentRange();
+
+    // Scan the PROCEDURE DIVISION header for a USING phrase before consuming it.
+    let hasUsingPhrase = false;
+    let scanPos = this.pos;
+    while (scanPos < this.tokens.length) {
+      const st = this.tokens[scanPos];
+      if (st.type === TokenType.Punctuation && st.value === '.') break;
+      if (st.type === TokenType.EOF) break;
+      if (st.value.toUpperCase() === 'USING') { hasUsingPhrase = true; break; }
+      scanPos++;
+    }
+
     this.skipToFullStop(); // consume PROCEDURE DIVISION [USING ...].
 
     const node: ProcedureDivisionNode = {
       type: NodeType.ProcedureDivision,
       sections: [],
       paragraphs: [],
+      hasUsingPhrase: hasUsingPhrase || undefined,
       range: startRange,
     };
 
@@ -623,6 +656,35 @@ export class Parser {
       const range = t.range;
       this.skipToFullStop();
       return { type: NodeType.ExamineStatement, range } as ExamineStatementNode;
+    }
+
+    // EVALUATE — scan for WHEN OTHER before consuming
+    if (upper === 'EVALUATE') {
+      const range = t.range;
+      let hasWhenOther = false;
+      // Peek ahead without advancing: scan for WHEN immediately followed by OTHER/OTHERS
+      // until END-EVALUATE or full stop.
+      let si = this.pos + 1;
+      while (si < this.tokens.length) {
+        const st = this.tokens[si];
+        if (st.type === TokenType.EOF) break;
+        if (st.type === TokenType.Punctuation && st.value === '.') break;
+        const sv = st.value.toUpperCase();
+        if (sv === 'END-EVALUATE') break;
+        if (sv === 'WHEN') {
+          const nextSt = si + 1 < this.tokens.length ? this.tokens[si + 1] : null;
+          if (nextSt) {
+            const nv = nextSt.value.toUpperCase();
+            if (nv === 'OTHER' || nv === 'OTHERS') {
+              hasWhenOther = true;
+              break;
+            }
+          }
+        }
+        si++;
+      }
+      this.skipToFullStop();
+      return { type: NodeType.EvaluateStatement, range, hasWhenOther } as EvaluateStatementNode;
     }
 
     // GO TO

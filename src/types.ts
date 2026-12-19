@@ -153,6 +153,11 @@ export interface DataItemNode extends AstNode {
   hasIndexedBy?: boolean;
   /** True when a GLOBAL clause is present on this item. */
   isGlobal?: boolean;
+  /**
+   * The raw value clause text (uppercased tokens joined by spaces), if present.
+   * e.g. "ALL SPACES", "'ABC'", "ZERO", "HIGH-VALUES".
+   */
+  valueClause?: string;
 }
 
 export interface DataDivisionNode extends AstNode {
@@ -180,6 +185,8 @@ export interface ProcedureDivisionNode extends AstNode {
   sections: SectionNode[];
   /** Top-level paragraphs not inside a named section. */
   paragraphs: ParagraphNode[];
+  /** True when PROCEDURE DIVISION USING is present (signals a called subprogram). */
+  hasUsingPhrase?: boolean;
 }
 
 export interface AlterStatementNode extends AstNode {
@@ -203,6 +210,12 @@ export interface GobackStatementNode extends AstNode {
 
 export interface ExamineStatementNode extends AstNode {
   type: NodeType.ExamineStatement;
+}
+
+export interface EvaluateStatementNode extends AstNode {
+  type: NodeType.EvaluateStatement;
+  /** True when at least one WHEN OTHER clause is present in the EVALUATE block. */
+  hasWhenOther: boolean;
 }
 
 export interface CallStatementNode extends AstNode {

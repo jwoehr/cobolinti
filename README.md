@@ -64,32 +64,36 @@ The project is usable as:
 
 ## Features
 
-| Rule                               | Severity | Description                                                                                             |
-| ---------------------------------- | -------- | ------------------------------------------------------------------------------------------------------- |
-| `no-alter`                         | warning  | Flags the obsolete `ALTER` statement                                                                    |
-| `no-examine`                       | warning  | Flags the obsolete `EXAMINE` verb (use `INSPECT` instead)                                               |
-| `no-level-77`                      | info     | Flags level-77 data items; use level-01 elementary items instead                                        |
-| `no-unqualified-goto`              | warning  | Flags bare `GO TO` without `DEPENDING ON`                                                               |
-| `no-unused-working-storage`        | info     | Reports unreferenced `WORKING-STORAGE` items                                                            |
-| `paragraph-too-long`               | info     | Reports paragraphs exceeding 50 statements (configurable via `options.max`)                             |
-| `require-stop-run`                 | warning  | Checks that the program ends with `STOP RUN` or `GOBACK`                                                |
-| `sql-missing-sqlca`                | warning  | Checks that programs using `EXEC SQL` declare `SQLCA`                                                   |
-| `dynamic-call-literal`             | info     | Flags `CALL identifier` (dynamic binding); prefer `CALL 'LITERAL'` on IBM i                             |
-| `no-perform-thru`                  | warning  | Flags `PERFORM para THRU para` range coupling; prefer explicit PERFORM by name                          |
-| `no-move-corresponding`            | info     | Flags `MOVE/ADD/SUBTRACT CORRESPONDING`; fragile implicit field matching                                |
-| `require-program-id`               | warning  | Checks that an explicit `PROGRAM-ID` paragraph is present                                               |
-| `no-next-sentence`                 | warning  | Flags the obsolete `NEXT SENTENCE` statement; use `CONTINUE`                                            |
-| `no-open-without-close`            | warning  | Checks that every `OPEN`ed file has a corresponding `CLOSE`                                             |
-| `no-pic-without-usage`             | info     | Flags numeric `PIC 9…` items without an explicit `USAGE` clause (defaults to slow DISPLAY on IBM i)     |
-| `sql-select-star`                  | warning  | Flags `SELECT *` in embedded SQL; explicit column lists are safer and schema-change resilient           |
-| `sql-missing-whenever`             | info     | Checks that programs with executable SQL have `WHENEVER SQLERROR` and `WHENEVER NOT FOUND` directives   |
-| `no-redefines-on-01`               | info     | Flags level-01 `REDEFINES` clauses; top-level storage aliasing is a common source of bugs               |
-| `no-occurs-without-indexed-by`     | info     | Flags `OCCURS` tables without `INDEXED BY`; INDEX access is faster than subscripting on IBM i           |
-| `require-author`                   | hint     | Encourages an `AUTHOR` paragraph in the `IDENTIFICATION DIVISION` for maintainability                   |
-| `no-global-data`                   | warning  | Flags `GLOBAL` data items; implicit shared state between nested programs is hard to reason about        |
-| `no-string-unstring`               | info     | Flags `STRING`/`UNSTRING` statements; reference modification or `INSPECT` is usually clearer            |
-| `no-compute-without-on-size-error` | warning  | Flags `COMPUTE` without `ON SIZE ERROR`; numeric overflow is silently truncated without it              |
-| `no-abbreviated-conditions`        | warning  | Flags abbreviated relational conditions (e.g. `IF X = 1 OR 2`); write the full condition in each branch |
+| Rule                               | Severity | Description                                                                                                              |
+| ---------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `no-alter`                         | warning  | Flags the obsolete `ALTER` statement                                                                                     |
+| `no-examine`                       | warning  | Flags the obsolete `EXAMINE` verb (use `INSPECT` instead)                                                                |
+| `no-level-77`                      | info     | Flags level-77 data items; use level-01 elementary items instead                                                         |
+| `no-unqualified-goto`              | warning  | Flags bare `GO TO` without `DEPENDING ON`                                                                                |
+| `no-unused-working-storage`        | info     | Reports unreferenced `WORKING-STORAGE` items                                                                             |
+| `paragraph-too-long`               | info     | Reports paragraphs exceeding 50 statements (configurable via `options.max`)                                              |
+| `require-stop-run`                 | warning  | Checks that the program ends with `STOP RUN` or `GOBACK`                                                                 |
+| `sql-missing-sqlca`                | warning  | Checks that programs using `EXEC SQL` declare `SQLCA`                                                                    |
+| `dynamic-call-literal`             | info     | Flags `CALL identifier` (dynamic binding); prefer `CALL 'LITERAL'` on IBM i                                              |
+| `no-perform-thru`                  | warning  | Flags `PERFORM para THRU para` range coupling; prefer explicit PERFORM by name                                           |
+| `no-move-corresponding`            | info     | Flags `MOVE/ADD/SUBTRACT CORRESPONDING`; fragile implicit field matching                                                 |
+| `require-program-id`               | warning  | Checks that an explicit `PROGRAM-ID` paragraph is present                                                                |
+| `no-next-sentence`                 | warning  | Flags the obsolete `NEXT SENTENCE` statement; use `CONTINUE`                                                             |
+| `no-open-without-close`            | warning  | Checks that every `OPEN`ed file has a corresponding `CLOSE`                                                              |
+| `no-pic-without-usage`             | info     | Flags numeric `PIC 9…` items without an explicit `USAGE` clause (defaults to slow DISPLAY on IBM i)                      |
+| `sql-select-star`                  | warning  | Flags `SELECT *` in embedded SQL; explicit column lists are safer and schema-change resilient                            |
+| `sql-missing-whenever`             | info     | Checks that programs with executable SQL have `WHENEVER SQLERROR` and `WHENEVER NOT FOUND` directives                    |
+| `no-redefines-on-01`               | info     | Flags level-01 `REDEFINES` clauses; top-level storage aliasing is a common source of bugs                                |
+| `no-occurs-without-indexed-by`     | info     | Flags `OCCURS` tables without `INDEXED BY`; INDEX access is faster than subscripting on IBM i                            |
+| `require-author`                   | hint     | Encourages an `AUTHOR` paragraph in the `IDENTIFICATION DIVISION` for maintainability                                    |
+| `no-global-data`                   | warning  | Flags `GLOBAL` data items; implicit shared state between nested programs is hard to reason about                         |
+| `no-string-unstring`               | info     | Flags `STRING`/`UNSTRING` statements; reference modification or `INSPECT` is usually clearer                             |
+| `no-compute-without-on-size-error` | warning  | Flags `COMPUTE` without `ON SIZE ERROR`; numeric overflow is silently truncated without it                               |
+| `no-abbreviated-conditions`        | warning  | Flags abbreviated relational conditions (e.g. `IF X = 1 OR 2`); write the full condition in each branch                  |
+| `no-short-paragraph-name`          | info     | Flags paragraph names shorter than 3 characters (configurable via `options.min`); use descriptive names                  |
+| `no-high-level-value-all`          | warning  | Flags `VALUE ALL` on multi-byte or group items; EBCDIC byte-fill is code-page dependent on IBM i                         |
+| `no-goback-in-subprogram`          | warning  | Flags `STOP RUN` in subprograms (`PROCEDURE DIVISION USING`); use `GOBACK` to return without ending the activation group |
+| `no-fall-through-evaluate`         | warning  | Flags `EVALUATE` blocks without `WHEN OTHER`; unmatched values fall through silently                                     |
 
 ## Installation
 
@@ -135,7 +139,7 @@ MYPGM.CBLLE
 ### Default behaviour (no config file)
 
 When no `--config` flag is supplied, cobolinti runs with an empty configuration:
-**all 24 built-in rules are active at their default severities** (see the
+**all 28 built-in rules are active at their default severities** (see the
 Features table above). No `.cobolinti.json` file is required unless you need to
 change a severity, disable a rule, set a default source format, or add copybook
 paths.
@@ -190,7 +194,11 @@ omit any that you do not need.
     "no-global-data": { "severity": "warning" },
     "no-string-unstring": { "severity": "info" },
     "no-compute-without-on-size-error": { "severity": "warning" },
-    "no-abbreviated-conditions": { "severity": "warning" }
+    "no-abbreviated-conditions": { "severity": "warning" },
+    "no-short-paragraph-name": { "severity": "info", "options": { "min": 3 } },
+    "no-high-level-value-all": { "severity": "warning" },
+    "no-goback-in-subprogram": { "severity": "warning" },
+    "no-fall-through-evaluate": { "severity": "warning" }
   }
 }
 ```
@@ -214,9 +222,10 @@ Each entry under `"rules"` is an object with the following fields:
 
 ### Rule `options`
 
-| Rule                 | Option | Type     | Default | Description                                |
-| -------------------- | ------ | -------- | ------- | ------------------------------------------ |
-| `paragraph-too-long` | `max`  | `number` | `50`    | Maximum number of statements per paragraph |
+| Rule                      | Option | Type     | Default | Description                                               |
+| ------------------------- | ------ | -------- | ------- | --------------------------------------------------------- |
+| `paragraph-too-long`      | `max`  | `number` | `50`    | Maximum number of statements per paragraph                |
+| `no-short-paragraph-name` | `min`  | `number` | `3`     | Minimum number of characters required in a paragraph name |
 
 All other rules have no configurable options.
 
@@ -359,6 +368,11 @@ npm exec cobolinti -- MYPGM.CBLLE
       handling
 - [x] `no-abbreviated-conditions` rule — flag abbreviated relational conditions
       in IF
+- [x] `no-short-paragraph-name` rule — flag uninformatively short paragraph
+      names
+- [x] `no-high-level-value-all` rule — flag VALUE ALL on multi-byte/group items
+- [x] `no-goback-in-subprogram` rule — flag STOP RUN in subprograms (use GOBACK)
+- [x] `no-fall-through-evaluate` rule — flag EVALUATE without WHEN OTHER
 - [ ] `>>DEFINE` / conditional compilation handling
 
 ## License

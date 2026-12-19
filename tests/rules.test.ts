@@ -1653,3 +1653,261 @@ describe('no-abbreviated-conditions rule', () => {
     expect(noAbbreviatedConditionsRule.check(unit)).toHaveLength(0);
   });
 });
+
+import { noShortParagraphNameRule, DEFAULT_MIN_PARAGRAPH_NAME_LENGTH } from '../src/rules/noShortParagraphName.js';
+import { noHighLevelValueAllRule } from '../src/rules/noHighLevelValueAll.js';
+import { noGobackInSubprogramRule } from '../src/rules/noGobackInSubprogram.js';
+import { noFallThroughEvaluateRule } from '../src/rules/noFallThroughEvaluate.js';
+
+// ---------------------------------------------------------------------------
+// no-short-paragraph-name
+// ---------------------------------------------------------------------------
+
+describe('no-short-paragraph-name rule', () => {
+
+  test('no diagnostic for a descriptive paragraph name', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 PROCEDURE DIVISION.
+000400 MAIN-PARA.
+000500     STOP RUN.
+`;
+    const unit = parseSource(source);
+    expect(noShortParagraphNameRule.check(unit)).toHaveLength(0);
+  });
+
+  test('reports a one-character paragraph name', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 PROCEDURE DIVISION.
+000400 A.
+000500     STOP RUN.
+`;
+    const unit = parseSource(source);
+    const diags = noShortParagraphNameRule.check(unit);
+    expect(diags.length).toBeGreaterThanOrEqual(1);
+    expect(diags[0].ruleId).toBe('no-short-paragraph-name');
+    expect(diags[0].message).toContain('"A"');
+  });
+
+  test('reports a two-character paragraph name', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 PROCEDURE DIVISION.
+000400 AB.
+000500     STOP RUN.
+`;
+    const unit = parseSource(source);
+    const diags = noShortParagraphNameRule.check(unit);
+    expect(diags.length).toBeGreaterThanOrEqual(1);
+    expect(diags[0].ruleId).toBe('no-short-paragraph-name');
+  });
+
+  test('no diagnostic for exactly 3-character name', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 PROCEDURE DIVISION.
+000400 INI.
+000500     STOP RUN.
+`;
+    const unit = parseSource(source);
+    expect(noShortParagraphNameRule.check(unit)).toHaveLength(0);
+  });
+
+  test('respects configurable min option', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 PROCEDURE DIVISION.
+000400 INIT.
+000500     STOP RUN.
+`;
+    const unit = parseSource(source);
+    // With min=5, a 4-char name should fire
+    const diags = noShortParagraphNameRule.check(unit, { min: 5 });
+    expect(diags.length).toBeGreaterThanOrEqual(1);
+  });
+
+  test('no diagnostic when no procedure division', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+`;
+    const unit = parseSource(source);
+    expect(noShortParagraphNameRule.check(unit)).toHaveLength(0);
+  });
+
+  test('DEFAULT_MIN_PARAGRAPH_NAME_LENGTH is 3', () => {
+    expect(DEFAULT_MIN_PARAGRAPH_NAME_LENGTH).toBe(3);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// no-high-level-value-all
+// ---------------------------------------------------------------------------
+
+describe('no-high-level-value-all rule', () => {
+
+  test('no diagnostic when no VALUE ALL present', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 DATA DIVISION.
+000400 WORKING-STORAGE SECTION.
+000500 01 WS-NAME PIC X(20) VALUE SPACES.
+000600 PROCEDURE DIVISION.
+000700 MAIN-PARA.
+000800     STOP RUN.
+`;
+    const unit = parseSource(source);
+    expect(noHighLevelValueAllRule.check(unit)).toHaveLength(0);
+  });
+
+  test('reports VALUE ALL on a multi-byte item', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 DATA DIVISION.
+000400 WORKING-STORAGE SECTION.
+000500 01 WS-BUF PIC X(100) VALUE ALL '*'.
+000600 PROCEDURE DIVISION.
+000700 MAIN-PARA.
+000800     STOP RUN.
+`;
+    const unit = parseSource(source);
+    const diags = noHighLevelValueAllRule.check(unit);
+    expect(diags.length).toBeGreaterThanOrEqual(1);
+    expect(diags[0].ruleId).toBe('no-high-level-value-all');
+    expect(diags[0].message).toContain('WS-BUF');
+  });
+
+  test('no diagnostic when no data division', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 PROCEDURE DIVISION.
+000400 MAIN-PARA.
+000500     STOP RUN.
+`;
+    const unit = parseSource(source);
+    expect(noHighLevelValueAllRule.check(unit)).toHaveLength(0);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// no-goback-in-subprogram
+// ---------------------------------------------------------------------------
+
+describe('no-goback-in-subprogram rule', () => {
+
+  test('no diagnostic for STOP RUN in a main program (no USING)', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 PROCEDURE DIVISION.
+000400 MAIN-PARA.
+000500     STOP RUN.
+`;
+    const unit = parseSource(source);
+    expect(noGobackInSubprogramRule.check(unit)).toHaveLength(0);
+  });
+
+  test('reports STOP RUN in a subprogram (PROCEDURE DIVISION USING)', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. SUBPGM.
+000300 LINKAGE SECTION.
+000400 01 LS-PARAM PIC X(10).
+000500 PROCEDURE DIVISION USING LS-PARAM.
+000600 MAIN-PARA.
+000700     STOP RUN.
+`;
+    const unit = parseSource(source);
+    const diags = noGobackInSubprogramRule.check(unit);
+    expect(diags.length).toBeGreaterThanOrEqual(1);
+    expect(diags[0].ruleId).toBe('no-goback-in-subprogram');
+  });
+
+  test('no diagnostic when subprogram uses GOBACK correctly', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. SUBPGM.
+000300 LINKAGE SECTION.
+000400 01 LS-PARAM PIC X(10).
+000500 PROCEDURE DIVISION USING LS-PARAM.
+000600 MAIN-PARA.
+000700     GOBACK.
+`;
+    const unit = parseSource(source);
+    expect(noGobackInSubprogramRule.check(unit)).toHaveLength(0);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// no-fall-through-evaluate
+// ---------------------------------------------------------------------------
+
+describe('no-fall-through-evaluate rule', () => {
+
+  test('no diagnostic when no EVALUATE present', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 PROCEDURE DIVISION.
+000400 MAIN-PARA.
+000500     STOP RUN.
+`;
+    const unit = parseSource(source);
+    expect(noFallThroughEvaluateRule.check(unit)).toHaveLength(0);
+  });
+
+  test('reports EVALUATE without WHEN OTHER', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 DATA DIVISION.
+000400 WORKING-STORAGE SECTION.
+000500 01 WS-CODE PIC 9(2) COMP.
+000600 PROCEDURE DIVISION.
+000700 MAIN-PARA.
+000800     EVALUATE WS-CODE
+000900         WHEN 1 PERFORM CASE-ONE
+001000         WHEN 2 PERFORM CASE-TWO
+001100     END-EVALUATE.
+001200     STOP RUN.
+001300 CASE-ONE.
+001400     STOP RUN.
+001500 CASE-TWO.
+001600     STOP RUN.
+`;
+    const unit = parseSource(source);
+    const diags = noFallThroughEvaluateRule.check(unit);
+    expect(diags.length).toBeGreaterThanOrEqual(1);
+    expect(diags[0].ruleId).toBe('no-fall-through-evaluate');
+  });
+
+  test('no diagnostic when EVALUATE has WHEN OTHER', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 DATA DIVISION.
+000400 WORKING-STORAGE SECTION.
+000500 01 WS-CODE PIC 9(2) COMP.
+000600 PROCEDURE DIVISION.
+000700 MAIN-PARA.
+000800     EVALUATE WS-CODE
+000900         WHEN 1 PERFORM CASE-ONE
+001000         WHEN OTHER CONTINUE
+001100     END-EVALUATE.
+001200     STOP RUN.
+001300 CASE-ONE.
+001400     STOP RUN.
+`;
+    const unit = parseSource(source);
+    expect(noFallThroughEvaluateRule.check(unit)).toHaveLength(0);
+  });
+});
