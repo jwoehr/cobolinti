@@ -10,20 +10,23 @@
 #   6. Package the .vsix                 (vsce package)
 #
 # Usage:
-#   ./build.sh            — full build
-#   ./build.sh --no-test  — skip the test suite (default: tests are run after step 2)
+#   ./build.sh             — full build
+#   ./build.sh --no-install  — skip npm ci (node_modules already up to date)
+#   ./build.sh --no-test     — skip the test suite (default: tests are run after step 2)
 
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 RUN_TESTS=true
+RUN_INSTALL=true
 
 for arg in "$@"; do
   case "$arg" in
-    --no-test) RUN_TESTS=false ;;
+    --no-test)    RUN_TESTS=false ;;
+    --no-install) RUN_INSTALL=false ;;
     *)
       echo "Unknown argument: $arg" >&2
-      echo "Usage: $0 [--no-test]" >&2
+      echo "Usage: $0 [--no-install] [--no-test]" >&2
       exit 1
       ;;
   esac
@@ -41,8 +44,12 @@ cd "$REPO_ROOT"
 # ---------------------------------------------------------------------------
 # 1. Install dependencies
 # ---------------------------------------------------------------------------
-step "1/6  Installing workspace dependencies (npm ci)"
-npm ci
+if $RUN_INSTALL; then
+  step "1/6  Installing workspace dependencies (npm ci)"
+  npm ci
+else
+  step "1/6  Skipping npm ci (--no-install)"
+fi
 
 # ---------------------------------------------------------------------------
 # 2. Build cobolinti (core library + CLI)
