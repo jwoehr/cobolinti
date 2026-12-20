@@ -94,6 +94,7 @@ The project is usable as:
 | `no-high-level-value-all`          | warning  | Flags `VALUE ALL` on multi-byte or group items; EBCDIC byte-fill is code-page dependent on IBM i                         |
 | `no-goback-in-subprogram`          | warning  | Flags `STOP RUN` in subprograms (`PROCEDURE DIVISION USING`); use `GOBACK` to return without ending the activation group |
 | `no-fall-through-evaluate`         | warning  | Flags `EVALUATE` blocks without `WHEN OTHER`; unmatched values fall through silently                                     |
+| `consistent-quote-style`           | warning  | When `PROCESS APOS` or `PROCESS QUOTE` is declared, flags string literals that use the wrong delimiter                   |
 
 ## Installation
 
@@ -139,7 +140,7 @@ MYPGM.CBLLE
 ### Default behaviour (no config file)
 
 When no `--config` flag is supplied, cobolinti runs with an empty configuration:
-**all 28 built-in rules are active at their default severities** (see the
+**all 29 built-in rules are active at their default severities** (see the
 Features table above). No `.cobolinti.json` file is required unless you need to
 change a severity, disable a rule, set a default source format, or add copybook
 paths.
@@ -198,7 +199,8 @@ omit any that you do not need.
     "no-short-paragraph-name": { "severity": "info", "options": { "min": 3 } },
     "no-high-level-value-all": { "severity": "warning" },
     "no-goback-in-subprogram": { "severity": "warning" },
-    "no-fall-through-evaluate": { "severity": "warning" }
+    "no-fall-through-evaluate": { "severity": "warning" },
+    "consistent-quote-style": { "severity": "warning" }
   }
 }
 ```
@@ -284,6 +286,16 @@ automatically.
 
 The IBM i `PROCESS` statement (compiler directives on the first line) is parsed
 and its options are available in the AST.
+
+> **Limitation — `PROCESS` only, not compile-command options:** cobolinti reads
+> compiler options exclusively from the in-source `PROCESS` statement. Options
+> supplied at compile time via `CRTBNDC OPTION(*APOS)`,
+> `CRTSQLCBLI OPTION(*APOS)`, or similar commands are invisible to a static
+> linter. Rules that depend on compiler options (such as
+> `consistent-quote-style`) only fire when the relevant option is explicitly
+> declared in the source file's `PROCESS` statement. If your shop sets quoting
+> style via the compile command rather than `PROCESS`, add `PROCESS APOS` (or
+> `PROCESS QUOTE`) to your source files to enable enforcement.
 
 ## Project Structure
 
@@ -373,6 +385,8 @@ npm exec cobolinti -- MYPGM.CBLLE
 - [x] `no-high-level-value-all` rule — flag VALUE ALL on multi-byte/group items
 - [x] `no-goback-in-subprogram` rule — flag STOP RUN in subprograms (use GOBACK)
 - [x] `no-fall-through-evaluate` rule — flag EVALUATE without WHEN OTHER
+- [x] `consistent-quote-style` rule — flag string literals that contradict a
+      declared `PROCESS APOS` / `PROCESS QUOTE` option
 - [ ] `>>DEFINE` / conditional compilation handling
 
 ## License

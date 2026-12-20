@@ -31,6 +31,7 @@ import { noShortParagraphNameRule } from './noShortParagraphName.js';
 import { noHighLevelValueAllRule } from './noHighLevelValueAll.js';
 import { noGobackInSubprogramRule } from './noGobackInSubprogram.js';
 import { noFallThroughEvaluateRule } from './noFallThroughEvaluate.js';
+import { consistentQuoteStyleRule } from './consistentQuoteStyle.js';
 
 /** All built-in lint rules. */
 export const ALL_RULES: LintRule[] = [
@@ -62,6 +63,7 @@ export const ALL_RULES: LintRule[] = [
   noHighLevelValueAllRule,
   noGobackInSubprogramRule,
   noFallThroughEvaluateRule,
+  consistentQuoteStyleRule,
 ];
 
 /** Map of rule id → rule, for fast lookup. */
@@ -98,4 +100,5 @@ export {
   noHighLevelValueAllRule,
   noGobackInSubprogramRule,
   noFallThroughEvaluateRule,
+  consistentQuoteStyleRule,
 };

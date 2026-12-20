@@ -15,6 +15,7 @@ import { paragraphTooLongRule, DEFAULT_MAX_STATEMENTS } from '../src/rules/parag
 import { requireStopRunRule } from '../src/rules/requireStopRun.js';
 import { sqlMissingSqlcaRule } from '../src/rules/sqlMissingSqlca.js';
 import { dynamicCallLiteralRule } from '../src/rules/dynamicCallLiteral.js';
+import { consistentQuoteStyleRule } from '../src/rules/consistentQuoteStyle.js';
 
 function parseSource(source: string) {
   const { tokens, finalFormat, processOptions } = tokenize(source, SourceFormat.Fixed);
@@ -1909,5 +1910,150 @@ describe('no-fall-through-evaluate rule', () => {
 `;
     const unit = parseSource(source);
     expect(noFallThroughEvaluateRule.check(unit)).toHaveLength(0);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// consistent-quote-style
+// ---------------------------------------------------------------------------
+
+describe('consistent-quote-style rule', () => {
+
+  test('no diagnostics when no PROCESS statement present', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 DATA DIVISION.
+000400 WORKING-STORAGE SECTION.
+000500 01 WS-NAME PIC X(10) VALUE "HELLO".
+000600 PROCEDURE DIVISION.
+000700 MAIN-PARA.
+000800     CALL "SUBPGM".
+000900     STOP RUN.
+`;
+    const unit = parseSource(source);
+    expect(consistentQuoteStyleRule.check(unit)).toHaveLength(0);
+  });
+
+  test('no diagnostics when PROCESS APOS and all literals use single-quote', () => {
+    const source = `\
+      PROCESS APOS
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 DATA DIVISION.
+000400 WORKING-STORAGE SECTION.
+000500 01 WS-NAME PIC X(10) VALUE 'HELLO'.
+000600 PROCEDURE DIVISION.
+000700 MAIN-PARA.
+000800     CALL 'SUBPGM'.
+000900     STOP RUN.
+`;
+    const unit = parseSource(source);
+    expect(consistentQuoteStyleRule.check(unit)).toHaveLength(0);
+  });
+
+  test('no diagnostics when PROCESS QUOTE and all literals use double-quote', () => {
+    const source = `\
+      PROCESS QUOTE
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 DATA DIVISION.
+000400 WORKING-STORAGE SECTION.
+000500 01 WS-NAME PIC X(10) VALUE "HELLO".
+000600 PROCEDURE DIVISION.
+000700 MAIN-PARA.
+000800     CALL "SUBPGM".
+000900     STOP RUN.
+`;
+    const unit = parseSource(source);
+    expect(consistentQuoteStyleRule.check(unit)).toHaveLength(0);
+  });
+
+  test('flags double-quote literal when PROCESS APOS declared', () => {
+    const source = `\
+      PROCESS APOS
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 DATA DIVISION.
+000400 WORKING-STORAGE SECTION.
+000500 01 WS-NAME PIC X(10) VALUE "HELLO".
+000600 PROCEDURE DIVISION.
+000700 MAIN-PARA.
+000800     STOP RUN.
+`;
+    const unit = parseSource(source);
+    const diags = consistentQuoteStyleRule.check(unit);
+    expect(diags.length).toBeGreaterThanOrEqual(1);
+    expect(diags[0].ruleId).toBe('consistent-quote-style');
+    expect(diags[0].message).toMatch(/APOS/);
+  });
+
+  test('flags single-quote literal when PROCESS QUOTE declared', () => {
+    const source = `\
+      PROCESS QUOTE
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 DATA DIVISION.
+000400 WORKING-STORAGE SECTION.
+000500 01 WS-NAME PIC X(10) VALUE 'HELLO'.
+000600 PROCEDURE DIVISION.
+000700 MAIN-PARA.
+000800     STOP RUN.
+`;
+    const unit = parseSource(source);
+    const diags = consistentQuoteStyleRule.check(unit);
+    expect(diags.length).toBeGreaterThanOrEqual(1);
+    expect(diags[0].ruleId).toBe('consistent-quote-style');
+    expect(diags[0].message).toMatch(/QUOTE/);
+  });
+
+  test('flags CALL literal with wrong delimiter under PROCESS APOS', () => {
+    const source = `\
+      PROCESS APOS
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 PROCEDURE DIVISION.
+000400 MAIN-PARA.
+000500     CALL "WRONGQUOTE".
+000600     STOP RUN.
+`;
+    const unit = parseSource(source);
+    const diags = consistentQuoteStyleRule.check(unit);
+    expect(diags.length).toBeGreaterThanOrEqual(1);
+    expect(diags[0].ruleId).toBe('consistent-quote-style');
+  });
+
+  test('numeric literals are never flagged', () => {
+    const source = `\
+      PROCESS APOS
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 DATA DIVISION.
+000400 WORKING-STORAGE SECTION.
+000500 01 WS-COUNT PIC 9(3) VALUE 42.
+000600 PROCEDURE DIVISION.
+000700 MAIN-PARA.
+000800     STOP RUN.
+`;
+    const unit = parseSource(source);
+    expect(consistentQuoteStyleRule.check(unit)).toHaveLength(0);
+  });
+
+  test('flags multiple violations in one pass', () => {
+    const source = `\
+      PROCESS APOS
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 DATA DIVISION.
+000400 WORKING-STORAGE SECTION.
+000500 01 WS-A PIC X(5) VALUE "BAD1".
+000600 01 WS-B PIC X(5) VALUE "BAD2".
+000700 PROCEDURE DIVISION.
+000800 MAIN-PARA.
+000900     STOP RUN.
+`;
+    const unit = parseSource(source);
+    const diags = consistentQuoteStyleRule.check(unit);
+    expect(diags.length).toBeGreaterThanOrEqual(2);
   });
 });

@@ -123,6 +123,11 @@ export interface CompilationUnit extends AstNode {
   type: NodeType.CompilationUnit;
   sourceFormat: SourceFormat;
   processOptions: string[];
+  /**
+   * The full preprocessed token stream, stored so that rules needing
+   * token-level data (e.g. raw literal delimiters) can access it.
+   */
+  tokens?: Token[];
   identificationDivision?: IdentificationDivisionNode;
   environmentDivision?: AstNode;
   dataDivision?: DataDivisionNode;

@@ -131,6 +131,7 @@ export class Parser {
       type: NodeType.CompilationUnit,
       sourceFormat: this.sourceFormat,
       processOptions: this.processOptions,
+      tokens: this.tokens,
       range: start,
     };
 
