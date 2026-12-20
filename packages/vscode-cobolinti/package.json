@@ -37,14 +37,6 @@
   ],
   "main": "./dist/extension.js",
   "contributes": {
-    "languages": [
-      {
-        "id": "cobol",
-        "aliases": ["COBOL", "cobol", "IBM i COBOL"],
-        "extensions": [".cblle", ".sqlcblle", ".cbl", ".cob"],
-        "configuration": "./language-configuration.json"
-      }
-    ],
     "configuration": {
       "title": "cobolinti",
       "properties": {

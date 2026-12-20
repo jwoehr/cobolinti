@@ -3,6 +3,7 @@
 # TypeScript source — compiled output in dist/ is what runs
 src/
 tsconfig.json
+language-configuration.json
 
 # Map files (optional: keep them if you want source-mapped stack traces)
 **/*.map
