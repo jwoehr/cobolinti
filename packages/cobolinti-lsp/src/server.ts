@@ -36,7 +36,11 @@ import type { Diagnostic as CobolintiDiagnostic } from "cobolinti";
 // Connection + document manager
 // ---------------------------------------------------------------------------
 
-const connection = createConnection(ProposedFeatures.all);
+// Pass ProposedFeatures.all first, then the stdio streams explicitly.
+// createConnection auto-detects transport from argv only when no streams are
+// given; spawning via child_process.spawn() does not set argv flags, so we
+// wire stdin/stdout directly to be safe in all hosting scenarios.
+const connection = createConnection(ProposedFeatures.all, process.stdin, process.stdout);
 const documents = new TextDocuments(TextDocument);
 
 // ---------------------------------------------------------------------------
