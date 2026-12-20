@@ -1,0 +1,78 @@
+{
+  "name": "vscode-cobolinti",
+  "displayName": "cobolinti — IBM i COBOL Linter",
+  "description": "Static analysis and diagnostics for IBM i COBOL (ILE COBOL) source files.",
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "publisher": "cobolinti",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Linters",
+    "Programming Languages"
+  ],
+  "keywords": [
+    "cobol",
+    "ibmi",
+    "iseries",
+    "as400",
+    "linter"
+  ],
+  "activationEvents": [
+    "onLanguage:cobol",
+    "workspaceContains:**/*.cblle",
+    "workspaceContains:**/*.sqlcblle"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "languages": [
+      {
+        "id": "cobol",
+        "aliases": ["COBOL", "cobol", "IBM i COBOL"],
+        "extensions": [".cblle", ".sqlcblle", ".cbl", ".cob"],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "configuration": {
+      "title": "cobolinti",
+      "properties": {
+        "cobolinti.defaultFormat": {
+          "type": "string",
+          "enum": ["Fixed", "Free"],
+          "default": "Fixed",
+          "description": "Source format assumed when >>FREE / >>FIXED directives are absent."
+        },
+        "cobolinti.copybookPaths": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": [],
+          "description": "Directories searched when resolving COPY directives."
+        },
+        "cobolinti.rules": {
+          "type": "object",
+          "default": {},
+          "description": "Per-rule severity overrides. Keys are rule IDs; values are objects with a 'severity' field."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "build:watch": "tsc --watch",
+    "clean": "rm -rf dist",
+    "package": "vsce package",
+    "publish:vscode": "vsce publish",
+    "publish:ovsx": "ovsx publish"
+  },
+  "dependencies": {
+    "vscode-languageclient": "^9.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "@types/vscode": "^1.85.0",
+    "@vscode/vsce": "^2.24.0",
+    "ovsx": "^0.9.1",
+    "typescript": "^5.5.2"
+  }
+}

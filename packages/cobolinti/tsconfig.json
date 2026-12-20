@@ -13,6 +13,7 @@
     "sourceMap": true,
     "forceConsistentCasingInFileNames": true,
     "isolatedModules": true,
+    "noEmit": true,
     "types": ["node", "jest"]
   },
   "include": ["src", "tests"],

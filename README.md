@@ -299,51 +299,65 @@ and its options are available in the AST.
 
 ## Project Structure
 
+This is an npm workspaces monorepo. Each package lives under `packages/`.
+
 ```text
-src/
-  types.ts           Core AST, token, and diagnostic types
-  lexer.ts           Tokenizer (fixed/free format, PROCESS, EXEC SQL)
-  preprocessor.ts    COPY directive recording, comment/sequence stripping
-  parser.ts          Heuristic parser → CompilationUnit AST
-  linter.ts          Orchestrator (lex → preprocess → parse → rules)
-  cli.ts             CLI entry point
-  index.ts           Public API exports
-  rules/
-    index.ts              Rule registry
-    noAlter.ts
-    noExamine.ts
-    noLevel77.ts
-    noUnqualifiedGoto.ts
-    noUnusedWorkingStorage.ts
-    paragraphTooLong.ts
-    requireStopRun.ts
-    sqlMissingSqlca.ts
-    dynamicCallLiteral.ts
-    noPerformThru.ts
-    noMoveCorresponding.ts
-    requireProgramId.ts
-    noNextSentence.ts
-    noOpenWithoutClose.ts
-    noPicWithoutUsage.ts
-tests/
-  lexer.test.ts
-  preprocessor.test.ts
-  parser.test.ts
-  rules.test.ts
-  linter.test.ts
+packages/
+  cobolinti/                   Published npm package — CLI + Node.js library
+    src/
+      types.ts                 Core AST, token, and diagnostic types
+      lexer.ts                 Tokenizer (fixed/free format, PROCESS, EXEC SQL)
+      preprocessor.ts          COPY directive recording, comment/sequence stripping
+      parser.ts                Heuristic parser → CompilationUnit AST
+      linter.ts                Orchestrator (lex → preprocess → parse → rules)
+      cli.ts                   CLI entry point
+      index.ts                 Public API exports
+      rules/
+        index.ts               Rule registry
+        noAlter.ts
+        noExamine.ts
+        (... all rule modules)
+    tests/
+      lexer.test.ts
+      preprocessor.test.ts
+      parser.test.ts
+      rules.test.ts
+      linter.test.ts
+  cobolinti-lsp/               LSP stdio server (future phase)
+    src/
+      server.ts                Language Server Protocol entry point
+  vscode-cobolinti/            VS Code extension (future phase)
+    src/
+      extension.ts             LanguageClient wrapper
+    language-configuration.json
 ```
 
 ## Development
 
+Install all workspace dependencies from the monorepo root:
+
 ```sh
 npm install
+```
+
+Build or test a specific package:
+
+```sh
+cd packages/cobolinti
 npm run build
 npm test
+```
+
+Build all packages from the root:
+
+```sh
+npm run build
 ```
 
 To run the CLI directly from the development tree without a global install:
 
 ```sh
+cd packages/cobolinti
 npm exec cobolinti -- MYPGM.CBLLE
 ```
 

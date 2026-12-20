@@ -1,41 +1,13 @@
 {
-  "name": "cobolinti",
-  "version": "0.1.0",
-  "description": "IBM i COBOL linter",
-  "license": "Apache-2.0",
-  "type": "module",
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
-  "bin": {
-    "cobolinti": "./dist/cli.js"
-  },
+  "name": "cobolinti-workspace",
+  "private": true,
+  "workspaces": [
+    "packages/*"
+  ],
   "scripts": {
-    "build": "tsc",
-    "build:watch": "tsc --watch",
-    "test": "node --experimental-vm-modules node_modules/.bin/jest",
-    "lint": "eslint src --ext .ts",
-    "clean": "rm -rf dist"
-  },
-  "files": [
-    "dist"
-  ],
-  "keywords": [
-    "cobol",
-    "ibmi",
-    "iseries",
-    "as400",
-    "linter",
-    "lint",
-    "static-analysis"
-  ],
-  "devDependencies": {
-    "@types/jest": "^29.5.12",
-    "@types/node": "^20.14.0",
-    "@typescript-eslint/eslint-plugin": "^7.13.0",
-    "@typescript-eslint/parser": "^7.13.0",
-    "eslint": "^8.57.0",
-    "jest": "^29.7.0",
-    "ts-jest": "^29.1.4",
-    "typescript": "^5.5.2"
+    "build": "npm run build --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "clean": "npm run clean --workspaces --if-present"
   }
 }
