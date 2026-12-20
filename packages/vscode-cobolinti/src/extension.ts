@@ -24,12 +24,13 @@ import {
 let client: LanguageClient | undefined;
 
 export function activate(context: ExtensionContext): void {
-  // The server binary is bundled alongside this extension.
-  // In development it lives in ../../cobolinti-lsp/dist/server.js relative to
-  // this file; in a packaged .vsix it will be vendored into this package's
-  // dist/ directory by the packaging script (TODO: add bundling step).
+  // The server binary is vendored into this extension under server/server.js
+  // by the prepackage script (npm run prepackage), which copies the compiled
+  // cobolinti-lsp dist into that directory before vsce packages the .vsix.
+  // In a full monorepo checkout the same path resolves correctly because the
+  // prepackage script is run before `code --extensionDevelopmentPath` as well.
   const serverModule = context.asAbsolutePath(
-    path.join("..", "cobolinti-lsp", "dist", "server.js")
+    path.join("server", "server.js")
   );
 
   const serverOptions: ServerOptions = {

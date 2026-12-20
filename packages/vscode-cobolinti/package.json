@@ -69,10 +69,11 @@
   "scripts": {
     "build": "tsc",
     "build:watch": "tsc --watch",
-    "clean": "rm -rf dist",
-    "package": "vsce package",
-    "publish:vscode": "vsce publish",
-    "publish:ovsx": "ovsx publish"
+    "clean": "rm -rf dist server",
+    "prepackage": "npm run build && node prepackage.mjs",
+    "package": "npm run prepackage && vsce package",
+    "publish:vscode": "npm run prepackage && vsce publish",
+    "publish:ovsx": "npm run prepackage && ovsx publish"
   },
   "dependencies": {
     "vscode-languageclient": "^9.0.1"

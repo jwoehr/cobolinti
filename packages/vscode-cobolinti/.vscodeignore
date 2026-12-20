@@ -1,22 +1,28 @@
-# Exclude everything by default, then whitelist what the extension needs.
+# Exclude everything that is not needed at runtime in the installed extension.
 
-# Source and config files not needed at runtime
+# TypeScript source — compiled output in dist/ is what runs
 src/
 tsconfig.json
-*.map
 
-# Monorepo root and sibling packages — vsce must not walk upward
+# Map files (optional: keep them if you want source-mapped stack traces)
+**/*.map
+
+# Monorepo root and sibling packages — vsce must not crawl upward
 ../
 ../../
 
-# Test fixtures and development files
+# Test files
 *.test.ts
 *.spec.ts
 
-# Build tools
-node_modules/.bin/
+# Build tools and development config
+.vscodeignore
+prepackage.mjs
 
 # Common noise
 .DS_Store
 Thumbs.db
 *.log
+
+# NOTE: dist/ and server/ are intentionally NOT ignored — they are the
+# compiled extension host code and the vendored LSP server respectively.
