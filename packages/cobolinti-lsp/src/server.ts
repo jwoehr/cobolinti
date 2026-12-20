@@ -69,8 +69,9 @@ function validateDocument(document: TextDocument): void {
 
   const lspDiagnostics: Diagnostic[] = result.diagnostics.map((d) => ({
     range: {
-      start: { line: d.line - 1, character: d.column - 1 },
-      end: { line: d.line - 1, character: d.column - 1 + (d.length ?? 0) },
+      // cobolinti Range positions are already zero-based — map directly to LSP.
+      start: { line: d.range.start.line, character: d.range.start.column },
+      end: { line: d.range.end.line, character: d.range.end.column },
     },
     severity: toLspSeverity(d.severity),
     source: "cobolinti",
