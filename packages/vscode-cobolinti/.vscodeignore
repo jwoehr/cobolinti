@@ -1,0 +1,22 @@
+# Exclude everything by default, then whitelist what the extension needs.
+
+# Source and config files not needed at runtime
+src/
+tsconfig.json
+*.map
+
+# Monorepo root and sibling packages — vsce must not walk upward
+../
+../../
+
+# Test fixtures and development files
+*.test.ts
+*.spec.ts
+
+# Build tools
+node_modules/.bin/
+
+# Common noise
+.DS_Store
+Thumbs.db
+*.log

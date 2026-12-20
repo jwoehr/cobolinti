@@ -5,6 +5,15 @@
   "version": "0.1.0",
   "license": "Apache-2.0",
   "publisher": "cobolinti",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jwoehr/cobolinti.git",
+    "directory": "packages/vscode-cobolinti"
+  },
+  "homepage": "https://github.com/jwoehr/cobolinti#readme",
+  "bugs": {
+    "url": "https://github.com/jwoehr/cobolinti/issues"
+  },
   "engines": {
     "vscode": "^1.85.0"
   },
