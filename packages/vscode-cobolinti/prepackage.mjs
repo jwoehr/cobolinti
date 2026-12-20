@@ -44,6 +44,12 @@ mkdirSync(SERVER_OUT, { recursive: true });
 console.log("prepackage: copying server dist →", SERVER_OUT);
 cpSync(LSP_DIST, SERVER_OUT, CP_OPTS);
 
+// Copy the LSP package's package.json into server/ so Node knows it is
+// an ES module ("type":"module"). Without this, server.js — which uses
+// top-level import statements — is loaded as CommonJS and crashes silently.
+const lspPkgJson = resolve(__dirname, "../cobolinti-lsp/package.json");
+cpSync(lspPkgJson, resolve(SERVER_OUT, "package.json"), CP_OPTS);
+
 const nmOut = resolve(SERVER_OUT, "node_modules");
 mkdirSync(nmOut, { recursive: true });
 
