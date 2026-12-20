@@ -1,0 +1,14 @@
+README.md
+  h_00d79582c3c048 214,354-380
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "79f42566811c6f0a9d0d274cbe0b2990b7a0c084",
+  "prompts": {},
+  "humans": {
+    "h_00d79582c3c048": {
+      "author": "Jack Woehr <jwoehr@softwoehr.com>"
+    }
+  }
+}
