@@ -211,7 +211,7 @@ omit any that you do not need.
 | --------------- | --------------------- | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `defaultFormat` | `"Fixed"` \| `"Free"` | `"Fixed"`                             | Source format assumed when `>>FREE` / `>>FIXED` directives are absent. Fixed format uses columns 1–6 (sequence), column 7 (indicator), and columns 8–72 (code). |
 | `copybookPaths` | `string[]`            | `[]`                                  | Directories (or file paths) searched when resolving `COPY` directives. Relative paths are resolved from the working directory.                                  |
-| `rules`         | `object`              | all rules at their default severities | Per-rule configuration map. Keys are rule IDs (e.g. `"no-alter"`); values are [`RuleConfig`](#ruleid--ruleconfig) objects.                                      |
+| `rules`         | `object`              | all rules at their default severities | Per-rule configuration map. Keys are rule IDs (e.g. `"no-alter"`); values are [`RuleConfig`](#ruleid-ruleconfig) objects.                                       |
 
 ### `"<ruleId>": RuleConfig`
 
@@ -350,6 +350,33 @@ git clone https://github.com/jwoehr/cobolinti.git
 cd cobolinti
 npm install
 ```
+
+### Building the entire project from scratch
+
+[`build.sh`](build.sh) at the monorepo root performs every step in the correct
+order — dependency install, compile all three packages, vendor the LSP server,
+and produce the `.vsix`:
+
+```sh
+./build.sh
+```
+
+#### Switches
+
+| Switch         | Effect                                                        |
+| -------------- | ------------------------------------------------------------- |
+| `--no-install` | Skip `npm ci` (use when `node_modules` is already up to date) |
+| `--no-test`    | Skip the Jest test suite for `packages/cobolinti`             |
+
+The switches can be combined:
+
+```sh
+./build.sh --no-install --no-test   # compile + package only
+```
+
+On success the script prints the path to the generated `.vsix` file.
+
+---
 
 ### Building and testing the core linter (`packages/cobolinti`)
 
