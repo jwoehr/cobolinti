@@ -30,6 +30,8 @@
   ],
   "activationEvents": [
     "onLanguage:cobol",
+    "onLanguage:COBOL",
+    "onLanguage:ILECOBOL",
     "workspaceContains:**/*.cblle",
     "workspaceContains:**/*.sqlcblle"
   ],

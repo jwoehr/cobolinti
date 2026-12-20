@@ -44,11 +44,18 @@ export function activate(context: ExtensionContext): void {
   };
 
   const clientOptions: LanguageClientOptions = {
-    // Activate for COBOL files and common IBM i extensions.
+    // Match all language IDs that COBOL extensions register for IBM i files.
+    // bitlang.cobol uses "ILECOBOL" for .cblle/.sqlcblle and "COBOL" for .cbl.
+    // We also match by glob pattern so the selector works regardless of which
+    // language extension (if any) is installed alongside us.
     documentSelector: [
       { scheme: "file", language: "cobol" },
+      { scheme: "file", language: "COBOL" },
+      { scheme: "file", language: "ILECOBOL" },
       { scheme: "file", pattern: "**/*.cblle" },
+      { scheme: "file", pattern: "**/*.CBLLE" },
       { scheme: "file", pattern: "**/*.sqlcblle" },
+      { scheme: "file", pattern: "**/*.SQLCBLLE" },
     ],
     synchronize: {
       fileEvents: workspace.createFileSystemWatcher("**/*.{cblle,sqlcblle,cbl,cob}"),
