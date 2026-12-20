@@ -297,7 +297,7 @@ and its options are available in the AST.
 > style via the compile command rather than `PROCESS`, add `PROCESS APOS` (or
 > `PROCESS QUOTE`) to your source files to enable enforcement.
 
-## Project Structure
+## Project structure
 
 This is an npm workspaces monorepo. Each package lives under `packages/`.
 
@@ -323,50 +323,149 @@ packages/
       parser.test.ts
       rules.test.ts
       linter.test.ts
-  cobolinti-lsp/               LSP stdio server (future phase)
+  cobolinti-lsp/               LSP stdio server
     src/
       server.ts                Language Server Protocol entry point
-  vscode-cobolinti/            VS Code extension (future phase)
+  vscode-cobolinti/            VS Code extension
     src/
       extension.ts             LanguageClient wrapper
+    prepackage.mjs             Vendors cobolinti + LSP server into server/
     language-configuration.json
 ```
 
 ## Development
 
-Install all workspace dependencies from the monorepo root:
+### Prerequisites
+
+- Node.js 20 or later
+- npm 10 or later (workspaces support)
+
+### Initial setup
+
+Clone the repository and install all workspace dependencies from the monorepo
+root:
 
 ```sh
+git clone https://github.com/jwoehr/cobolinti.git
+cd cobolinti
 npm install
 ```
 
-Build or test a specific package:
+### Building and testing the core linter (`packages/cobolinti`)
+
+The core linter produces the CLI binary and the Node.js library. Its
+[`tsconfig.build.json`](packages/cobolinti/tsconfig.build.json) overrides the
+base `tsconfig.json` to enable emit (`noEmit: false`) and restrict compilation
+to `src/` only (excluding tests).
 
 ```sh
 cd packages/cobolinti
-npm run build
-npm test
+npm run build      # compiles src/ → dist/
+npm test           # runs all Jest tests
+npm run clean      # removes dist/
 ```
 
-Build all packages from the root:
+The compiled output lands in `packages/cobolinti/dist/`. The CLI entry point is
+`dist/cli.js`; the library entry point is `dist/index.js`.
+
+To run the CLI directly from the development tree without installing it
+globally:
 
 ```sh
-npm run build
-```
-
-To run the CLI directly from the development tree without a global install:
-
-```sh
-cd packages/cobolinti
+# from packages/cobolinti/
 npm exec cobolinti -- MYPGM.CBLLE
+
+# or from anywhere in the monorepo
+node packages/cobolinti/dist/cli.js MYPGM.CBLLE
 ```
+
+### Building the LSP server (`packages/cobolinti-lsp`)
+
+The LSP server wraps the core linter in a stdio Language Server Protocol
+process. It imports `cobolinti` as a workspace dependency (resolved via the
+monorepo symlink at `node_modules/cobolinti`).
+
+```sh
+cd packages/cobolinti-lsp
+npm run build      # compiles src/ → dist/
+npm run clean      # removes dist/
+```
+
+The LSP server is not meant to be run directly; it is vendored into the VS Code
+extension by `prepackage.mjs` (see below).
+
+### Building the VS Code extension (`packages/vscode-cobolinti`)
+
+The extension has two build steps:
+
+1. **Compile the extension host code** — the TypeScript in `src/` that VS Code
+   loads directly:
+
+   ```sh
+   cd packages/vscode-cobolinti
+   npm run build      # compiles src/ → dist/
+   ```
+
+2. **Vendor the LSP server and its dependencies** — `prepackage.mjs` copies the
+   compiled `cobolinti-lsp` server and all its runtime dependencies (including
+   `cobolinti` itself) into `server/`, making the extension fully
+   self-contained:
+
+   ```sh
+   node prepackage.mjs
+   ```
+
+   This step must be re-run every time `packages/cobolinti` or
+   `packages/cobolinti-lsp` are rebuilt.
+
+After both steps, the full rebuild pipeline from the monorepo root is:
+
+```sh
+(cd packages/cobolinti && npm run build) && \
+(cd packages/cobolinti-lsp && npm run build) && \
+(cd packages/vscode-cobolinti && node prepackage.mjs)
+```
+
+### Running the extension in development mode
+
+Use VS Code's
+[extension development host](https://code.visualstudio.com/api/get-started/your-first-extension):
+
+```sh
+code --extensionDevelopmentPath=/path/to/cobolinti/packages/vscode-cobolinti
+```
+
+The extension host loads `dist/extension.js`, which spawns `server/server.js` as
+a child process. The server resolves the `cobolinti` package from
+`server/node_modules/cobolinti/` — the copy placed there by `prepackage.mjs`.
+
+After any change to the core linter or LSP server, run the full rebuild pipeline
+above and then reload the VS Code window (**Developer: Reload Window** from the
+Command Palette).
+
+> **Note:** if you have a released version of the extension installed (e.g. from
+> a `.vsix` or the VS Code marketplace), remove it before using
+> `--extensionDevelopmentPath` to ensure only the development copy is active:
+>
+> ```sh
+> rm -rf ~/.vscode/extensions/cobolinti.vscode-cobolinti-*
+> ```
+
+### Packaging the VS Code extension as a `.vsix`
+
+```sh
+cd packages/vscode-cobolinti
+npm run package    # runs build + prepackage + vsce package
+```
+
+This produces `vscode-cobolinti-<version>.vsix` in `packages/vscode-cobolinti/`.
 
 ## Roadmap
 
 - [ ] Full COPY member expansion (requires library list / path config)
 - [ ] Embedded SQL host variable type checking
-- [ ] LSP server mode
-- [ ] VS Code extension wrapping the LSP server
+- [x] LSP server mode
+- [x] VS Code extension wrapping the LSP server
 - [x] `no-examine` rule — obsolete `EXAMINE` verb detection
 - [x] `no-level-77` rule — level-77 item discouragement
 - [x] `dynamic-call-literal` rule — dynamic vs. static `CALL` binding

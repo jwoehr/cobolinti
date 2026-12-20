@@ -27,10 +27,12 @@ export const noUnusedWorkingStorageRule: LintRule = {
 
     const checkItems = (items: DataItemNode[]): void => {
       for (const item of items) {
-        // Skip FILLER and group items (level 01 without PIC might be group headers)
+        // Only report top-level (01) and independent (77) items. Sub-items (03, 05,
+        // etc.) are accessed via their group name — reporting them individually
+        // produces false positives whenever the parent group is referenced.
+        if (item.level !== 1 && item.level !== 77) continue;
+        // Skip FILLER
         if (item.name === 'FILLER') continue;
-        // Level 66 (RENAMES) and 88 (condition names) — referencing rules differ
-        if (item.level === 66 || item.level === 88) continue;
         // Only report if the parser marked it as not referenced
         if (item.referenced === false) {
           diagnostics.push({
