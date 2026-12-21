@@ -94,6 +94,7 @@ connection.onInitialize((_params: InitializeParams): InitializeResult => {
   return {
     capabilities: {
       textDocumentSync: TextDocumentSyncKind.Full,
+      codeActionProvider: false,
     },
   };
 });

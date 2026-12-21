@@ -4,8 +4,10 @@
  * The main program should end with STOP RUN (or GOBACK for called programs).
  * Missing STOP RUN can cause programs to fall through or loop on IBM i.
  *
- * This rule checks whether the last statement in the last paragraph of the
- * procedure division is STOP RUN or GOBACK.
+ * This rule checks whether any paragraph in the procedure division contains
+ * a STOP RUN or GOBACK statement.  Checking only the textually last paragraph
+ * produces false positives when a utility/subroutine paragraph appears after
+ * the main paragraph that already ends with STOP RUN.
  */
 
 import {
@@ -13,52 +15,54 @@ import {
   Diagnostic,
   LintRule,
   NodeType,
-  ParagraphNode,
   ProcedureDivisionNode,
-  AstNode,
 } from '../types.js';
 
-function lastStatementInProcedure(proc: ProcedureDivisionNode): AstNode | undefined {
-  // Collect all paragraphs in source order: top-level first, then inside sections.
-  const allParagraphs: ParagraphNode[] = [
+function hasTerminator(proc: ProcedureDivisionNode): boolean {
+  // Collect all paragraphs: top-level first, then inside sections.
+  const allParagraphs = [
     ...proc.paragraphs,
     ...proc.sections.flatMap(s => s.paragraphs),
   ];
 
-  if (allParagraphs.length === 0) return undefined;
-
-  const last = allParagraphs[allParagraphs.length - 1];
-  if (last.statements.length === 0) return undefined;
-
-  return last.statements[last.statements.length - 1];
+  for (const para of allParagraphs) {
+    for (const stmt of para.statements) {
+      if (
+        stmt.type === NodeType.StopRunStatement ||
+        stmt.type === NodeType.GobackStatement
+      ) {
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
 export const requireStopRunRule: LintRule = {
   id: 'require-stop-run',
-  description: 'The last statement in the procedure division should be STOP RUN or GOBACK.',
+  description: 'The procedure division should contain at least one STOP RUN or GOBACK.',
   defaultSeverity: 'warning',
 
   check(unit: CompilationUnit): Diagnostic[] {
     const diagnostics: Diagnostic[] = [];
     if (!unit.procedureDivision) return diagnostics;
 
-    const last = lastStatementInProcedure(unit.procedureDivision);
+    const proc = unit.procedureDivision;
 
-    if (!last) {
-      // No statements found — empty procedure division, skip
-      return diagnostics;
-    }
+    // Count total statements so we can skip truly empty procedure divisions.
+    const totalStatements = [
+      ...proc.paragraphs,
+      ...proc.sections.flatMap(s => s.paragraphs),
+    ].reduce((n, p) => n + p.statements.length, 0);
 
-    const isTerminator =
-      last.type === NodeType.StopRunStatement ||
-      last.type === NodeType.GobackStatement;
+    if (totalStatements === 0) return diagnostics;
 
-    if (!isTerminator) {
+    if (!hasTerminator(proc)) {
       diagnostics.push({
         ruleId: this.id,
         severity: this.defaultSeverity,
         message: 'Procedure division does not end with STOP RUN or GOBACK.',
-        range: unit.procedureDivision.range,
+        range: proc.range,
       });
     }
 

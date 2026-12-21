@@ -184,3 +184,44 @@ describe('no-unused-working-storage', () => {
   });
 
 });
+
+describe('require-stop-run', () => {
+
+  test('does not fire when STOP RUN is in an earlier paragraph followed by a utility paragraph', () => {
+    // Reproduces the false positive: MAIN-PARA ends with STOP RUN but LOAD-RATES
+    // (a utility subroutine paragraph) appears after it without its own STOP RUN.
+    // The rule must NOT fire because the procedure division does contain STOP RUN.
+    const source = `\
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SRCHODO.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01  WS-ROW-COUNT        PIC 9(3) VALUE 0.
+       PROCEDURE DIVISION.
+       MAIN-PARA.
+           PERFORM LOAD-RATES.
+           STOP RUN.
+       LOAD-RATES.
+           MOVE 3 TO WS-ROW-COUNT.
+`;
+    const linter = new Linter({ defaultFormat: SourceFormat.Free });
+    const result = linter.lintSource(source, 'srchodo.cblle');
+    expect(result.diagnostics.find(d => d.ruleId === 'require-stop-run')).toBeUndefined();
+  });
+
+  test('fires when no paragraph contains STOP RUN or GOBACK', () => {
+    const source = `\
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. NOSTOP.
+       PROCEDURE DIVISION.
+       MAIN-PARA.
+           MOVE 1 TO SOME-VAR.
+       UTIL-PARA.
+           MOVE 2 TO SOME-VAR.
+`;
+    const linter = new Linter({ defaultFormat: SourceFormat.Free });
+    const result = linter.lintSource(source, 'nostop.cblle');
+    expect(result.diagnostics.find(d => d.ruleId === 'require-stop-run')).toBeDefined();
+  });
+
+});

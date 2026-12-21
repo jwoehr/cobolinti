@@ -59,8 +59,10 @@ The project is usable as:
   pipeline or from the terminal
 - **A Node.js library** — integrate into VS Code extensions (e.g. Code for IBM
   i) or other tooling
-- **An LSP server base** — the diagnostic output is LSP-compatible (future
-  phase)
+- **A VS Code extension** — install the `.vsix` for inline diagnostics via the
+  bundled LSP server
+- **An LSP server** — `cobolinti-lsp` speaks stdio LSP and works with any
+  LSP-compatible editor
 
 ## Features
 
@@ -72,7 +74,7 @@ The project is usable as:
 | `no-unqualified-goto`              | warning  | Flags bare `GO TO` without `DEPENDING ON`                                                                                |
 | `no-unused-working-storage`        | info     | Reports unreferenced `WORKING-STORAGE` items                                                                             |
 | `paragraph-too-long`               | info     | Reports paragraphs exceeding 50 statements (configurable via `options.max`)                                              |
-| `require-stop-run`                 | warning  | Checks that the program ends with `STOP RUN` or `GOBACK`                                                                 |
+| `require-stop-run`                 | warning  | Checks that the procedure division contains at least one `STOP RUN` or `GOBACK`                                          |
 | `sql-missing-sqlca`                | warning  | Checks that programs using `EXEC SQL` declare `SQLCA`                                                                    |
 | `dynamic-call-literal`             | info     | Flags `CALL identifier` (dynamic binding); prefer `CALL 'LITERAL'` on IBM i                                              |
 | `no-perform-thru`                  | warning  | Flags `PERFORM para THRU para` range coupling; prefer explicit PERFORM by name                                           |
