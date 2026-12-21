@@ -1,0 +1,24 @@
+README.md
+  h_00d79582c3c048 62-65,77
+packages/cobolinti-lsp/src/server.ts
+  h_00d79582c3c048 97
+packages/cobolinti/src/lexer.ts
+  h_00d79582c3c048 292-303
+packages/cobolinti/src/rules/requireStopRun.ts
+  h_00d79582c3c048 7-10,21-23,28-38,43,50,52-56,58,60,65
+packages/cobolinti/tests/lexer.test.ts
+  h_00d79582c3c048 124-156
+packages/cobolinti/tests/linter.test.ts
+  h_00d79582c3c048 187-227
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "607787d060d5e3a4496323f339d44d2cbf51484a",
+  "prompts": {},
+  "humans": {
+    "h_00d79582c3c048": {
+      "author": "Jack Woehr <jwoehr@softwoehr.com>"
+    }
+  }
+}
