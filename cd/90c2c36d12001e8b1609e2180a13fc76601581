@@ -1,0 +1,16 @@
+COBOL-85.md
+  h_00d79582c3c048 1-47
+COBOL-PARSER-PLAN.md
+  h_00d79582c3c048 1-250
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cd90c2c36d12001e8b1609e2180a13fc76601581",
+  "prompts": {},
+  "humans": {
+    "h_00d79582c3c048": {
+      "author": "Jack Woehr <jwoehr@softwoehr.com>"
+    }
+  }
+}
