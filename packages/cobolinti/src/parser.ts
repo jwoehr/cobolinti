@@ -52,9 +52,10 @@ const STATEMENT_VERBS = new Set([
   'ACCEPT', 'ADD', 'ALTER', 'CALL', 'CANCEL', 'CLOSE', 'COMMIT', 'COMPUTE',
   'CONTINUE', 'DELETE', 'DISPLAY', 'DIVIDE', 'EVALUATE', 'EXAMINE',
   'EXEC', 'EXIT', 'GO', 'GOBACK', 'IF', 'INITIALIZE', 'INSPECT',
-  'MERGE', 'MOVE', 'MULTIPLY', 'NEXT', 'OPEN', 'PERFORM', 'READ', 'RELEASE',
+  'JSON', 'MERGE', 'MOVE', 'MULTIPLY', 'NEXT', 'OPEN', 'PERFORM', 'READ', 'RELEASE',
   'RETURN', 'REWRITE', 'ROLLBACK', 'SEARCH', 'SET', 'SORT', 'START',
   'STOP', 'STRING', 'SUBTRACT', 'UNSTRING', 'WRITE',
+  'XML',
 ]);
 
 // ---------------------------------------------------------------------------
@@ -297,19 +298,23 @@ export class Parser {
 
     const nameTok = this.peek();
     if (nameTok.type === TokenType.EOF) return null;
-    if (nameTok.type === TokenType.Punctuation && nameTok.value === '.') {
-      // Level with no name (FILLER shorthand)
-      this.skipToFullStop();
-      return {
-        type: NodeType.DataItem,
-        level,
-        name: 'FILLER',
-        range: startRange,
-      };
-    }
 
-    const name = nameTok.value.toUpperCase();
-    this.advance(); // consume name
+    // Data-division keywords that signal an implicit FILLER (no explicit name).
+    // e.g.  03 PIC X(10) VALUE 'hello'.
+    const DATA_ITEM_KEYWORDS = new Set([
+      'PIC', 'PICTURE', 'VALUE', 'VALUES', 'USAGE', 'OCCURS',
+      'REDEFINES', 'RENAMES', 'GLOBAL', 'SIGN', 'BLANK', 'JUSTIFIED',
+      'JUST', 'SYNCHRONIZED', 'SYNC',
+    ]);
+
+    // Determine whether this item has an explicit name or is an implicit FILLER.
+    // A bare '.' or a data-division keyword immediately after the level means no name.
+    const isImplicitFiller =
+      (nameTok.type === TokenType.Punctuation && nameTok.value === '.') ||
+      (nameTok.type === TokenType.Keyword && DATA_ITEM_KEYWORDS.has(nameTok.value.toUpperCase()));
+
+    const name = isImplicitFiller ? 'FILLER' : nameTok.value.toUpperCase();
+    if (!isImplicitFiller) this.advance(); // consume name token only when it is a name
 
     // Collect remainder of item definition up to full stop
     let picClause: string | undefined;
@@ -531,7 +536,10 @@ export class Parser {
         }
       }
 
-      this.advance();
+      // Not a paragraph/section header — parse it as a statement so that
+      // any identifier operands (e.g. in DISPLAY, JSON PARSE, MOVE, etc.)
+      // are added to referencedNames even when no named paragraphs exist.
+      this.parseStatement(referencedNames);
     }
 
     // Mark referenced data items

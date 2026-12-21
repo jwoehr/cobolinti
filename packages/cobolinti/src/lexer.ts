@@ -289,7 +289,18 @@ function lexCodeArea(code: string, lineIdx: number, colOffset: number, tokens: T
     // Numeric literal
     if (/[0-9]/.test(effective[pos]) || (effective[pos] === '-' && /[0-9]/.test(effective[pos + 1] ?? ''))) {
       let end = pos + 1;
-      while (end < effective.length && /[0-9.]/.test(effective[end])) end++;
+      while (end < effective.length) {
+        if (/[0-9]/.test(effective[end])) {
+          end++;
+        } else if (effective[end] === '.' && /[0-9]/.test(effective[end + 1] ?? '')) {
+          // A dot is a decimal point only when the next character is also a digit.
+          // A trailing dot (e.g. "0." at end of statement) is a full-stop terminator
+          // and must not be consumed as part of the literal.
+          end++;
+        } else {
+          break;
+        }
+      }
       tokens.push({
         type: TokenType.Literal,
         value: effective.substring(pos, end),

@@ -125,3 +125,103 @@ describe('Linter.listRules', () => {
     expect(resultSilent.diagnostics.find(d => d.ruleId === 'paragraph-too-long')).toBeUndefined();
   });
 });
+
+describe('no-unused-working-storage', () => {
+
+  test('group item referenced in DISPLAY without named paragraph is not flagged', () => {
+    // Reproduces the false-positive: JSON-CLIENT-DATA is a level-01 group whose
+    // sub-items have no names (FILLER), so the group name itself is the only
+    // usable reference.  The procedure division has no named paragraphs — all
+    // statements appear at the top level.  The rule must NOT fire for
+    // JSON-CLIENT-DATA because it appears as an operand of DISPLAY.
+    const source = `\
+       IDENTIFICATION DIVISION.
+         PROGRAM-ID. JPARSEZ.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 JSON-CLIENT-DATA.
+        03 PIC X(02) value '{'.
+        03 PIC X(01) value '}'.
+       01 JSON-UTF8 PIC X(1000) value is all x'20'.
+       PROCEDURE DIVISION.
+           DISPLAY "JSON-CLIENT-DATA" JSON-CLIENT-DATA
+           GOBACK.
+       End program JPARSEZ.
+`;
+    const linter = new Linter({ defaultFormat: SourceFormat.Free });
+    const result = linter.lintSource(source, 'jparsez.cblle');
+    const unused = result.diagnostics.filter(d => d.ruleId === 'no-unused-working-storage');
+    // JSON-CLIENT-DATA is referenced — must not appear in diagnostics
+    expect(unused.find(d => d.message.includes('JSON-CLIENT-DATA'))).toBeUndefined();
+    // JSON-UTF8 is not referenced — it must appear
+    expect(unused.find(d => d.message.includes('JSON-UTF8'))).toBeDefined();
+  });
+
+  test('group item referenced in JSON PARSE without named paragraph is not flagged', () => {
+    const source = `\
+       IDENTIFICATION DIVISION.
+         PROGRAM-ID. JPARSEZ.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 JSON-UTF8 PIC X(1000) value is all x'20'.
+       01 CLIENT-DATA.
+          03 CLIENTID PIC 9(9).
+       PROCEDURE DIVISION.
+           JSON PARSE JSON-UTF8 INTO CLIENT-DATA
+             ON EXCEPTION
+               DISPLAY "Error"
+             NOT ON EXCEPTION
+               DISPLAY "OK"
+           END-JSON.
+           GOBACK.
+       End program JPARSEZ.
+`;
+    const linter = new Linter({ defaultFormat: SourceFormat.Free });
+    const result = linter.lintSource(source, 'jparsez.cblle');
+    const unused = result.diagnostics.filter(d => d.ruleId === 'no-unused-working-storage');
+    expect(unused.find(d => d.message.includes('JSON-UTF8'))).toBeUndefined();
+    expect(unused.find(d => d.message.includes('CLIENT-DATA'))).toBeUndefined();
+  });
+
+});
+
+describe('require-stop-run', () => {
+
+  test('does not fire when STOP RUN is in an earlier paragraph followed by a utility paragraph', () => {
+    // Reproduces the false positive: MAIN-PARA ends with STOP RUN but LOAD-RATES
+    // (a utility subroutine paragraph) appears after it without its own STOP RUN.
+    // The rule must NOT fire because the procedure division does contain STOP RUN.
+    const source = `\
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SRCHODO.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01  WS-ROW-COUNT        PIC 9(3) VALUE 0.
+       PROCEDURE DIVISION.
+       MAIN-PARA.
+           PERFORM LOAD-RATES.
+           STOP RUN.
+       LOAD-RATES.
+           MOVE 3 TO WS-ROW-COUNT.
+`;
+    const linter = new Linter({ defaultFormat: SourceFormat.Free });
+    const result = linter.lintSource(source, 'srchodo.cblle');
+    expect(result.diagnostics.find(d => d.ruleId === 'require-stop-run')).toBeUndefined();
+  });
+
+  test('fires when no paragraph contains STOP RUN or GOBACK', () => {
+    const source = `\
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. NOSTOP.
+       PROCEDURE DIVISION.
+       MAIN-PARA.
+           MOVE 1 TO SOME-VAR.
+       UTIL-PARA.
+           MOVE 2 TO SOME-VAR.
+`;
+    const linter = new Linter({ defaultFormat: SourceFormat.Free });
+    const result = linter.lintSource(source, 'nostop.cblle');
+    expect(result.diagnostics.find(d => d.ruleId === 'require-stop-run')).toBeDefined();
+  });
+
+});

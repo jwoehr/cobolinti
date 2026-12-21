@@ -122,6 +122,39 @@ describe('tokenize – EXEC SQL', () => {
 });
 
 // ---------------------------------------------------------------------------
+// Numeric literal / full-stop boundary
+// ---------------------------------------------------------------------------
+
+describe('tokenize – numeric literal vs full stop', () => {
+
+  test('trailing dot after integer VALUE is emitted as separate Punctuation, not consumed into the literal', () => {
+    // Reproduces: "VALUE 0." was lexed as a single Literal("0.") token, swallowing the
+    // statement terminator and causing the parser to merge multiple data items.
+    const source = '       01  WS-COUNT  PIC 9(3) VALUE 0.\n';
+    const { tokens } = tokenize(source, SourceFormat.Free);
+    const literals = tokens.filter(t => t.type === TokenType.Literal);
+    // The integer literal must not include the dot
+    const valueLit = literals.find(t => t.value === '0');
+    expect(valueLit).toBeDefined();
+    // The full stop must be a separate Punctuation token
+    const dot = tokens.find(t => t.type === TokenType.Punctuation && t.value === '.');
+    expect(dot).toBeDefined();
+    // Sanity: no literal should end with a dot
+    for (const lit of literals) {
+      expect(lit.value.endsWith('.')).toBe(false);
+    }
+  });
+
+  test('decimal point inside a numeric literal is kept (e.g. 9.5)', () => {
+    const source = '       MOVE 9.5 TO WS-AMT.\n';
+    const { tokens } = tokenize(source, SourceFormat.Free);
+    const lit = tokens.find(t => t.type === TokenType.Literal && t.value === '9.5');
+    expect(lit).toBeDefined();
+  });
+
+});
+
+// ---------------------------------------------------------------------------
 // Inline comment stripping
 // ---------------------------------------------------------------------------
 

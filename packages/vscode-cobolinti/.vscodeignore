@@ -1,0 +1,29 @@
+# Exclude everything that is not needed at runtime in the installed extension.
+
+# TypeScript source — compiled output in dist/ is what runs
+src/
+tsconfig.json
+language-configuration.json
+
+# Map files (optional: keep them if you want source-mapped stack traces)
+**/*.map
+
+# Monorepo root and sibling packages — vsce must not crawl upward
+../
+../../
+
+# Test files
+*.test.ts
+*.spec.ts
+
+# Build tools and development config
+.vscodeignore
+prepackage.mjs
+
+# Common noise
+.DS_Store
+Thumbs.db
+*.log
+
+# NOTE: dist/ and server/ are intentionally NOT ignored — they are the
+# compiled extension host code and the vendored LSP server respectively.

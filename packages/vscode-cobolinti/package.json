@@ -1,0 +1,82 @@
+{
+  "name": "vscode-cobolinti",
+  "displayName": "cobolinti — IBM i COBOL Linter",
+  "description": "Static analysis and diagnostics for IBM i COBOL (ILE COBOL) source files.",
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "publisher": "cobolinti",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jwoehr/cobolinti.git",
+    "directory": "packages/vscode-cobolinti"
+  },
+  "homepage": "https://github.com/jwoehr/cobolinti#readme",
+  "bugs": {
+    "url": "https://github.com/jwoehr/cobolinti/issues"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Linters",
+    "Programming Languages"
+  ],
+  "keywords": [
+    "cobol",
+    "ibmi",
+    "iseries",
+    "as400",
+    "linter"
+  ],
+  "activationEvents": [
+    "onLanguage:cobol",
+    "onLanguage:COBOL",
+    "onLanguage:ILECOBOL",
+    "workspaceContains:**/*.cblle",
+    "workspaceContains:**/*.sqlcblle"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "configuration": {
+      "title": "cobolinti",
+      "properties": {
+        "cobolinti.defaultFormat": {
+          "type": "string",
+          "enum": ["Fixed", "Free"],
+          "default": "Fixed",
+          "description": "Source format assumed when >>FREE / >>FIXED directives are absent."
+        },
+        "cobolinti.copybookPaths": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": [],
+          "description": "Directories searched when resolving COPY directives."
+        },
+        "cobolinti.rules": {
+          "type": "object",
+          "default": {},
+          "description": "Per-rule severity overrides. Keys are rule IDs; values are objects with a 'severity' field."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "build:watch": "tsc --watch",
+    "clean": "rm -rf dist server",
+    "prepackage": "npm run build && node prepackage.mjs",
+    "package": "npm run prepackage && vsce package",
+    "publish:vscode": "npm run prepackage && vsce publish",
+    "publish:ovsx": "npm run prepackage && ovsx publish"
+  },
+  "dependencies": {
+    "vscode-languageclient": "^9.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "@types/vscode": "^1.85.0",
+    "@vscode/vsce": "^2.24.0",
+    "ovsx": "^0.9.1",
+    "typescript": "^5.5.2"
+  }
+}
