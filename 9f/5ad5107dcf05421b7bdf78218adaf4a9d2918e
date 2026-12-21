@@ -1,0 +1,20 @@
+eslint9-upgrade-plan.md
+  h_00d79582c3c048 1-158
+package-lock.json
+  h_00d79582c3c048 737-801,808,833,845,859,864-925,933,949,961,989-1004,2375,2390,2401,2560-2566,2615-2621,2683-2684,3872,4035,4092,4123,4135,4149,4299,4320,4364,4560,4613-4614,5001,6768-6769,6882,6895,6939,7333-7334,7532,8001-8003,8025-8760
+packages/cobolinti/eslint.config.mjs
+  h_00d79582c3c048 1-35
+packages/cobolinti/package.json
+  h_00d79582c3c048 16,34-36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9f5ad5107dcf05421b7bdf78218adaf4a9d2918e",
+  "prompts": {},
+  "humans": {
+    "h_00d79582c3c048": {
+      "author": "Jack Woehr <jwoehr@softwoehr.com>"
+    }
+  }
+}
