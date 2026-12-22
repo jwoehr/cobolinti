@@ -62,7 +62,6 @@ export const consistentQuoteStyleRule: LintRule = {
     // encountered as winning; here we just skip to avoid false positives.
     if (apos && quote) return diagnostics;
 
-    const expectedDelimiter = apos ? "'" : '"';
     const wrongDelimiter = apos ? '"' : "'";
     const optionName = apos ? 'APOS' : 'QUOTE';
     const expectedName = apos ? "single-quote (')" : 'double-quote (")';

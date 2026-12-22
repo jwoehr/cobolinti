@@ -223,7 +223,7 @@ function lexCodeArea(
 ): void {
   // Strip inline comments (*> ...)
   const inlineCommentIdx = code.indexOf('*>');
-  let effective = inlineCommentIdx >= 0 ? code.substring(0, inlineCommentIdx) : code;
+  const effective = inlineCommentIdx >= 0 ? code.substring(0, inlineCommentIdx) : code;
 
   // Check for /COPY or /INCLUDE (IFS-style copybook includes)
   const copyIncludeMatch = effective.match(/^(\s*)(\/COPY|\/INCLUDE)\s+(.*)/i);
