@@ -8,34 +8,15 @@
  * "SQLCA" nor "SQLCODE" appears in WORKING-STORAGE item names, emit a warning.
  */
 
-import {
-  CompilationUnit,
-  Diagnostic,
-  LintRule,
-  NodeType,
-  ParagraphNode,
-  SectionNode,
-  AstNode,
-} from '../types.js';
+import { CompilationUnit, Diagnostic, LintRule, NodeType } from '../types.js';
+import { walkUnit } from '../walker.js';
 
 function hasSqlStatements(unit: CompilationUnit): boolean {
-  if (!unit.procedureDivision) return false;
-
-  function walkStatements(stmts: AstNode[]): boolean {
-    return stmts.some(s => s.type === NodeType.ExecSqlStatement);
-  }
-
-  function walkParagraphs(paras: ParagraphNode[]): boolean {
-    return paras.some(p => walkStatements(p.statements));
-  }
-
-  if (walkParagraphs(unit.procedureDivision.paragraphs)) return true;
-
-  for (const section of unit.procedureDivision.sections) {
-    if (walkParagraphs((section as SectionNode).paragraphs)) return true;
-  }
-
-  return false;
+  let found = false;
+  walkUnit(unit, stmt => {
+    if (stmt.type === NodeType.ExecSqlStatement) found = true;
+  });
+  return found;
 }
 
 function hasSqlcaDeclaration(unit: CompilationUnit): boolean {

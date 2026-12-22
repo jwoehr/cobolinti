@@ -1,0 +1,50 @@
+{
+  "fixed-alter.cbl": [
+    "no-abbreviated-conditions|12:11|IF statement appears to use an abbreviated relational condition: \"WS-CODE = 1 OR 2\". Abbreviated conditions (e.g. \"IF X = 1 OR 2\") inherit the subject and operator from the previous branch, which is frequently misread. Write the full condition in each branch instead.",
+    "no-alter|9:11|ALTER statement is obsolete and makes control flow analysis impossible.",
+    "no-compute-without-on-size-error|10:11|COMPUTE statement has no ON SIZE ERROR clause. Numeric overflow is silently truncated without it. Add ON SIZE ERROR to handle overflow explicitly.",
+    "no-examine|11:11|EXAMINE is an obsolete COBOL-61 verb. Replace with INSPECT.",
+    "no-fall-through-evaluate|15:11|EVALUATE block has no WHEN OTHER clause. Unmatched values fall through silently. Add WHEN OTHER (at minimum with CONTINUE) to make unhandled cases explicit.",
+    "no-move-corresponding|19:11|MOVE CORRESPONDING is fragile: adding or renaming a sub-field silently changes which fields are affected. Use explicit field-by-field MOVE statements.",
+    "no-next-sentence|22:11|NEXT SENTENCE is obsolete (removed in COBOL 2002). Use CONTINUE instead; NEXT SENTENCE is distance-dependent and breaks when statements are inserted before the next full stop.",
+    "no-pic-without-usage|6:7|\"WS-RESULT\" has a numeric PIC (S9(7)V99) but no USAGE clause. On IBM i, the default is USAGE DISPLAY (zoned decimal), which is slower and larger than BINARY (COMP-4) or PACKED-DECIMAL (COMP-3). Add an explicit USAGE clause.",
+    "require-author|1:7|No AUTHOR paragraph found in IDENTIFICATION DIVISION. Adding an AUTHOR entry documents ownership and aids future maintainers."
+  ],
+  "fixed-basic.cbl": [
+    "no-level-77|11:7|Level-77 item \"WS-LEVEL77\" should be replaced with a level-01 elementary item.",
+    "no-perform-thru|16:11|PERFORM … THRU creates range coupling; inserting a paragraph between the endpoints silently changes behaviour. Prefer explicit PERFORM of each paragraph by name.",
+    "no-unqualified-goto|17:11|Unqualified GO TO \"END-PARA\" reduces readability. Prefer PERFORM or EVALUATE.",
+    "no-unused-working-storage|11:7|Working-storage item \"WS-LEVEL77\" (level 77) is not referenced in the procedure division.",
+    "no-unused-working-storage|8:7|Working-storage item \"WS-UNUSED\" (level 1) is not referenced in the procedure division.",
+    "no-unused-working-storage|9:7|Working-storage item \"WS-TABLE\" (level 1) is not referenced in the procedure division."
+  ],
+  "fixed-fileio.cbl": [
+    "require-author|1:7|No AUTHOR paragraph found in IDENTIFICATION DIVISION. Adding an AUTHOR entry documents ownership and aids future maintainers."
+  ],
+  "fixed-sql.sqlcblle": [
+    "no-unused-working-storage|5:7|Working-storage item \"WS-NAME\" (level 1) is not referenced in the procedure division.",
+    "require-author|1:7|No AUTHOR paragraph found in IDENTIFICATION DIVISION. Adding an AUTHOR entry documents ownership and aids future maintainers.",
+    "sql-missing-sqlca|1:7|Program uses EXEC SQL but does not declare SQLCA, SQLCODE, or SQLSTATE in WORKING-STORAGE.",
+    "sql-missing-whenever|1:7|Program contains executable EXEC SQL but no WHENEVER NOT FOUND directive. Add \"EXEC SQL WHENEVER NOT FOUND GOTO not-found-para END-EXEC\" to handle missing rows explicitly.",
+    "sql-select-star|11:7|Avoid SELECT * in embedded SQL. Explicit column lists are resilient to schema changes and prevent host-variable mismatch errors."
+  ],
+  "fixed-subprogram.cbl": [
+    "dynamic-call-literal|12:11|CALL with dynamic target \"WS-PROG\" prevents static binding. Prefer CALL 'LITERAL-NAME' for static resolution on IBM i.",
+    "no-goback-in-subprogram|20:11|STOP RUN in a subprogram (PROCEDURE DIVISION USING) ends the entire activation group. Use GOBACK to return control to the caller instead.",
+    "no-string-unstring|14:11|STRING statement detected. Consider reference modification (DATA(start:length)) or INSPECT instead — STRING/UNSTRING are error-prone and hard to review.",
+    "no-string-unstring|18:11|UNSTRING statement detected. Consider reference modification (DATA(start:length)) or INSPECT instead — STRING/UNSTRING are error-prone and hard to review.",
+    "require-author|1:7|No AUTHOR paragraph found in IDENTIFICATION DIVISION. Adding an AUTHOR entry documents ownership and aids future maintainers."
+  ],
+  "free-json.cbl": [
+    "no-high-level-value-all|6:0|\"JSON-UTF8\" uses VALUE ALL, which sets every byte to a fill character. On IBM i, this is EBCDIC code-page dependent and can corrupt subordinate numeric fields in group items. Use explicit VALUE clauses or INITIALIZE instead.",
+    "no-pic-without-usage|8:3|\"CLIENTID\" has a numeric PIC (9(9)) but no USAGE clause. On IBM i, the default is USAGE DISPLAY (zoned decimal), which is slower and larger than BINARY (COMP-4) or PACKED-DECIMAL (COMP-3). Add an explicit USAGE clause.",
+    "no-unused-working-storage|9:0|Working-storage item \"WS-UNUSED\" (level 1) is not referenced in the procedure division.",
+    "require-author|2:0|No AUTHOR paragraph found in IDENTIFICATION DIVISION. Adding an AUTHOR entry documents ownership and aids future maintainers."
+  ],
+  "free-paragraphs.cbl": [
+    "no-pic-without-usage|6:0|\"WS-ROW-COUNT\" has a numeric PIC (9(3)) but no USAGE clause. On IBM i, the default is USAGE DISPLAY (zoned decimal), which is slower and larger than BINARY (COMP-4) or PACKED-DECIMAL (COMP-3). Add an explicit USAGE clause.",
+    "no-pic-without-usage|7:0|\"WS-I\" has a numeric PIC (9(3)) but no USAGE clause. On IBM i, the default is USAGE DISPLAY (zoned decimal), which is slower and larger than BINARY (COMP-4) or PACKED-DECIMAL (COMP-3). Add an explicit USAGE clause.",
+    "no-short-paragraph-name|17:0|Paragraph name \"A\" is only 1 character(s) long. Use a descriptive name of at least 3 characters to improve readability and searchability.",
+    "require-author|2:0|No AUTHOR paragraph found in IDENTIFICATION DIVISION. Adding an AUTHOR entry documents ownership and aids future maintainers."
+  ]
+}

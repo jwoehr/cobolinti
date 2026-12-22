@@ -1,0 +1,15 @@
+{
+  "fixed-basic.cbl": {
+    "reason": "The new parser keeps OCCURS out of the PIC clause, so no-occurs-without-indexed-by now fires on WS-ENTRY. It also reaches the GO TO nested inside IF, which the heuristic parser never saw.",
+    "add": [
+      "no-occurs-without-indexed-by|10:10|\"WS-ENTRY\" has an OCCURS clause but no INDEXED BY. Adding INDEXED BY allows SET and PERFORM VARYING to use an INDEX type, which is faster than integer subscripts on IBM i.",
+      "no-unqualified-goto|21:15|Unqualified GO TO \"LOOP-PARA\" reduces readability. Prefer PERFORM or EVALUATE."
+    ]
+  },
+  "fixed-sql.sqlcblle": {
+    "reason": "Host variables (:NAME) inside EXEC SQL are now references, including those on continuation lines of a multi-line statement. WS-NAME was a false positive.",
+    "remove": [
+      "no-unused-working-storage|5:7|Working-storage item \"WS-NAME\" (level 1) is not referenced in the procedure division."
+    ]
+  }
+}

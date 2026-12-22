@@ -21,23 +21,8 @@
  * statement appears in the program, emit a warning.
  */
 
-import {
-  CompilationUnit,
-  Diagnostic,
-  LintRule,
-  NodeType,
-  ParagraphNode,
-  SectionNode,
-  AstNode,
-} from '../types.js';
-
-function hasStopRun(statements: AstNode[]): boolean {
-  return statements.some(s => s.type === NodeType.StopRunStatement);
-}
-
-function findStopRun(statements: AstNode[]): AstNode | undefined {
-  return statements.find(s => s.type === NodeType.StopRunStatement);
-}
+import { CompilationUnit, Diagnostic, LintRule, NodeType } from '../types.js';
+import { walkUnit } from '../walker.js';
 
 export const noGobackInSubprogramRule: LintRule = {
   id: 'no-goback-in-subprogram',
@@ -49,23 +34,16 @@ export const noGobackInSubprogramRule: LintRule = {
     if (!unit.procedureDivision) return diagnostics;
     if (!unit.procedureDivision.hasUsingPhrase) return diagnostics;
 
-    const allParagraphs: ParagraphNode[] = [
-      ...unit.procedureDivision.paragraphs as ParagraphNode[],
-      ...(unit.procedureDivision.sections as SectionNode[]).flatMap(s => s.paragraphs),
-    ];
-
-    for (const para of allParagraphs) {
-      if (hasStopRun(para.statements)) {
-        const node = findStopRun(para.statements)!;
-        diagnostics.push({
-          ruleId: this.id,
-          severity: this.defaultSeverity,
-          message:
-            'STOP RUN in a subprogram (PROCEDURE DIVISION USING) ends the entire activation group. Use GOBACK to return control to the caller instead.',
-          range: node.range,
-        });
-      }
-    }
+    walkUnit(unit, stmt => {
+      if (stmt.type !== NodeType.StopRunStatement) return;
+      diagnostics.push({
+        ruleId: this.id,
+        severity: this.defaultSeverity,
+        message:
+          'STOP RUN in a subprogram (PROCEDURE DIVISION USING) ends the entire activation group. Use GOBACK to return control to the caller instead.',
+        range: stmt.range,
+      });
+    });
 
     return diagnostics;
   },

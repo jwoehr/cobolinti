@@ -12,12 +12,8 @@
  * particularly hazardous because the intervening period terminates the
  * implicit scope, frequently producing unintended fall-through.
  *
- * Detection: GenericStatementNode where verb is "NEXT" (the parser captures
- * the first keyword; "SENTENCE" becomes the second token consumed into the
- * statement body). We also check for the two-word sequence directly because
- * "NEXT" alone is not a statement — the parser emits a GenericStatementNode
- * only if the token is a recognisable statement-starting word. "NEXT" is in
- * STATEMENT_VERBS, so it will produce a GenericStatementNode with verb "NEXT".
+ * Detection: GenericStatementNode where verb is "NEXT". The parser emits it for
+ * the two-word sequence NEXT SENTENCE, including when nested in an IF branch.
  */
 
 import {
@@ -26,36 +22,21 @@ import {
   LintRule,
   NodeType,
   GenericStatementNode,
-  ParagraphNode,
-  SectionNode,
   AstNode,
 } from '../types.js';
+import { walkUnit } from '../walker.js';
 
-function walkStatements(statements: AstNode[], diagnostics: Diagnostic[], ruleId: string): void {
-  for (const stmt of statements) {
-    if (stmt.type === NodeType.GenericStatement) {
-      const gs = stmt as GenericStatementNode;
-      if (gs.verb === 'NEXT') {
-        diagnostics.push({
-          ruleId,
-          severity: 'warning',
-          message: 'NEXT SENTENCE is obsolete (removed in COBOL 2002). Use CONTINUE instead; NEXT SENTENCE is distance-dependent and breaks when statements are inserted before the next full stop.',
-          range: stmt.range,
-        });
-      }
+function checkStatement(stmt: AstNode, diagnostics: Diagnostic[], ruleId: string): void {
+  if (stmt.type === NodeType.GenericStatement) {
+    const gs = stmt as GenericStatementNode;
+    if (gs.verb === 'NEXT') {
+      diagnostics.push({
+        ruleId,
+        severity: 'warning',
+        message: 'NEXT SENTENCE is obsolete (removed in COBOL 2002). Use CONTINUE instead; NEXT SENTENCE is distance-dependent and breaks when statements are inserted before the next full stop.',
+        range: stmt.range,
+      });
     }
-  }
-}
-
-function walkParagraphs(paragraphs: ParagraphNode[], diagnostics: Diagnostic[], ruleId: string): void {
-  for (const para of paragraphs) {
-    walkStatements(para.statements, diagnostics, ruleId);
-  }
-}
-
-function walkSections(sections: SectionNode[], diagnostics: Diagnostic[], ruleId: string): void {
-  for (const section of sections) {
-    walkParagraphs(section.paragraphs, diagnostics, ruleId);
   }
 }
 
@@ -68,8 +49,8 @@ export const noNextSentenceRule: LintRule = {
     const diagnostics: Diagnostic[] = [];
     if (!unit.procedureDivision) return diagnostics;
 
-    walkParagraphs(unit.procedureDivision.paragraphs, diagnostics, this.id);
-    walkSections(unit.procedureDivision.sections, diagnostics, this.id);
+    walkUnit(unit, stmt => checkStatement(stmt, diagnostics, this.id));
+
 
     return diagnostics;
   },

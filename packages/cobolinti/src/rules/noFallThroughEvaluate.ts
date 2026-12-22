@@ -29,28 +29,21 @@ import {
   LintRule,
   NodeType,
   EvaluateStatementNode,
-  ParagraphNode,
-  SectionNode,
   AstNode,
 } from '../types.js';
+import { walkUnit } from '../walker.js';
 
-function walkStatements(
-  statements: AstNode[],
-  diagnostics: Diagnostic[],
-  ruleId: string,
-): void {
-  for (const stmt of statements) {
-    if (stmt.type === NodeType.EvaluateStatement) {
-      const ev = stmt as EvaluateStatementNode;
-      if (!ev.hasWhenOther) {
-        diagnostics.push({
-          ruleId,
-          severity: 'warning',
-          message:
-            'EVALUATE block has no WHEN OTHER clause. Unmatched values fall through silently. Add WHEN OTHER (at minimum with CONTINUE) to make unhandled cases explicit.',
-          range: stmt.range,
-        });
-      }
+function checkStatement(stmt: AstNode, diagnostics: Diagnostic[], ruleId: string): void {
+  if (stmt.type === NodeType.EvaluateStatement) {
+    const ev = stmt as EvaluateStatementNode;
+    if (!ev.hasWhenOther) {
+      diagnostics.push({
+        ruleId,
+        severity: 'warning',
+        message:
+          'EVALUATE block has no WHEN OTHER clause. Unmatched values fall through silently. Add WHEN OTHER (at minimum with CONTINUE) to make unhandled cases explicit.',
+        range: stmt.range,
+      });
     }
   }
 }
@@ -64,14 +57,8 @@ export const noFallThroughEvaluateRule: LintRule = {
     const diagnostics: Diagnostic[] = [];
     if (!unit.procedureDivision) return diagnostics;
 
-    for (const para of unit.procedureDivision.paragraphs as ParagraphNode[]) {
-      walkStatements(para.statements, diagnostics, this.id);
-    }
-    for (const section of unit.procedureDivision.sections as SectionNode[]) {
-      for (const para of section.paragraphs) {
-        walkStatements(para.statements, diagnostics, this.id);
-      }
-    }
+    walkUnit(unit, stmt => checkStatement(stmt, diagnostics, this.id));
+
 
     return diagnostics;
   },

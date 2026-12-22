@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run build --workspace=packages/cobolinti
+      - run: npm test --workspace=packages/cobolinti
+
+  parser-differential:
+    # Informational: reports parser/cobc agreement on the corpus.
+    # Make it gating by adding --strict once the failure buckets are understood.
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: sudo apt-get update && sudo apt-get install -y gnucobol
+      - run: npm ci
+      - run: npm run build --workspace=packages/cobolinti
+      - run: node tools/cobc-compare.mjs

@@ -17,36 +17,20 @@
  * overflow in COMPUTE is a genuinely dangerous silent failure.
  */
 
-import {
-  CompilationUnit,
-  Diagnostic,
-  LintRule,
-  NodeType,
-  GenericStatementNode,
-  ParagraphNode,
-  SectionNode,
-  AstNode,
-} from '../types.js';
+import { AstNode, CompilationUnit, Diagnostic, LintRule, NodeType, StatementBase } from '../types.js';
+import { walkUnit } from '../walker.js';
 
-function walkStatements(
-  statements: AstNode[],
-  diagnostics: Diagnostic[],
-  ruleId: string,
-): void {
-  for (const stmt of statements) {
-    if (stmt.type === NodeType.GenericStatement) {
-      const gs = stmt as GenericStatementNode;
-      if (gs.verb === 'COMPUTE' && gs.hasOnSizeError === false) {
-        diagnostics.push({
-          ruleId,
-          severity: 'warning',
-          message:
-            'COMPUTE statement has no ON SIZE ERROR clause. Numeric overflow is silently truncated without it. Add ON SIZE ERROR to handle overflow explicitly.',
-          range: stmt.range,
-        });
-      }
-    }
-  }
+function checkStatement(stmt: AstNode, diagnostics: Diagnostic[], ruleId: string): void {
+  if (stmt.type !== NodeType.GenericStatement || (stmt as { verb?: string }).verb !== 'COMPUTE') return;
+  const handlers = (stmt as StatementBase).handlers ?? [];
+  if (handlers.some(h => h.kind === 'SIZE ERROR')) return;
+  diagnostics.push({
+    ruleId,
+    severity: 'warning',
+    message:
+      'COMPUTE statement has no ON SIZE ERROR clause. Numeric overflow is silently truncated without it. Add ON SIZE ERROR to handle overflow explicitly.',
+    range: stmt.range,
+  });
 }
 
 export const noComputeWithoutOnSizeErrorRule: LintRule = {
@@ -56,17 +40,7 @@ export const noComputeWithoutOnSizeErrorRule: LintRule = {
 
   check(unit: CompilationUnit): Diagnostic[] {
     const diagnostics: Diagnostic[] = [];
-    if (!unit.procedureDivision) return diagnostics;
-
-    for (const para of unit.procedureDivision.paragraphs as ParagraphNode[]) {
-      walkStatements(para.statements, diagnostics, this.id);
-    }
-    for (const section of unit.procedureDivision.sections as SectionNode[]) {
-      for (const para of section.paragraphs) {
-        walkStatements(para.statements, diagnostics, this.id);
-      }
-    }
-
+    walkUnit(unit, stmt => checkStatement(stmt, diagnostics, this.id));
     return diagnostics;
   },
 };

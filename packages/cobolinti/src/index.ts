@@ -28,6 +28,24 @@ export type {
   GenericStatementNode,
   OpenStatementNode,
   CloseStatementNode,
+  IfStatementNode,
+  EvaluateStatementNode,
+  EvaluateWhenNode,
+  FileControlEntryNode,
+  FileDescriptionNode,
+  EnvironmentDivisionNode,
+  ParseIssue,
+  StatementBase,
+  HandlerKind,
+  HandlerPhrase,
+  ExpressionNode,
+  ConditionNode,
+  RelationCondition,
+  ClassCondition,
+  SignCondition,
+  ConditionNameCondition,
+  CompoundCondition,
+  NotCondition,
 } from './types.js';
 
 export { TokenType, NodeType, SourceFormat } from './types.js';
@@ -40,6 +58,10 @@ export { preprocess } from './preprocessor.js';
 export type { PreprocessorResult, CopyDirective } from './preprocessor.js';
 
 export { parse, Parser } from './parser.js';
+
+// AST walker
+export { walkUnit, walkProcedureDivision, walkStatements, childStatements, collectParagraphs } from './walker.js';
+export type { WalkContext, StatementVisitor } from './walker.js';
 
 // Linter
 export { Linter } from './linter.js';

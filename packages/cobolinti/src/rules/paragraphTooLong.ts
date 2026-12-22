@@ -13,8 +13,8 @@ import {
   Diagnostic,
   LintRule,
   ParagraphNode,
-  SectionNode,
 } from '../types.js';
+import { collectParagraphs } from '../walker.js';
 
 export const DEFAULT_MAX_STATEMENTS = 50;
 
@@ -48,13 +48,8 @@ export const paragraphTooLongRule: LintRule = {
         ? (options['max'] as number)
         : DEFAULT_MAX_STATEMENTS;
 
-    for (const para of unit.procedureDivision.paragraphs) {
+    for (const para of collectParagraphs(unit.procedureDivision)) {
       checkParagraph(para, max, this.id, diagnostics);
-    }
-    for (const section of unit.procedureDivision.sections) {
-      for (const para of (section as SectionNode).paragraphs) {
-        checkParagraph(para, max, this.id, diagnostics);
-      }
     }
 
     return diagnostics;

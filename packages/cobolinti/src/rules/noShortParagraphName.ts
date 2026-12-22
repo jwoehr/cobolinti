@@ -21,8 +21,8 @@ import {
   Diagnostic,
   LintRule,
   ParagraphNode,
-  SectionNode,
 } from '../types.js';
+import { collectParagraphs } from '../walker.js';
 
 export const DEFAULT_MIN_PARAGRAPH_NAME_LENGTH = 3;
 
@@ -58,10 +58,7 @@ export const noShortParagraphNameRule: LintRule = {
         ? options.min
         : DEFAULT_MIN_PARAGRAPH_NAME_LENGTH;
 
-    checkParagraphs(unit.procedureDivision.paragraphs, diagnostics, this.id, min);
-    for (const section of unit.procedureDivision.sections as SectionNode[]) {
-      checkParagraphs(section.paragraphs, diagnostics, this.id, min);
-    }
+    checkParagraphs(collectParagraphs(unit.procedureDivision), diagnostics, this.id, min);
 
     return diagnostics;
   },

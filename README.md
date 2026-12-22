@@ -310,7 +310,15 @@ packages/
       types.ts                 Core AST, token, and diagnostic types
       lexer.ts                 Tokenizer (fixed/free format, PROCESS, EXEC SQL)
       preprocessor.ts          COPY directive recording, comment/sequence stripping
-      parser.ts                Heuristic parser → CompilationUnit AST
+      parser.ts                Facade: re-exports the recursive-descent parser
+      parser/                  Recursive-descent COBOL parser → CompilationUnit AST
+        cursor.ts              Token cursor (noise filtering, EXEC blocks, references)
+        expressions.ts         Arithmetic expressions and conditions
+        procedure.ts           Procedure Division: sentences and statements
+        data.ts                Data Division: items, FD/SD
+        environment.ts         Environment Division: SPECIAL-NAMES, FILE-CONTROL
+        index.ts               Division dispatch and reference marking
+      walker.ts                AST walker used by the rules (reaches nested statements)
       linter.ts                Orchestrator (lex → preprocess → parse → rules)
       cli.ts                   CLI entry point
       index.ts                 Public API exports
@@ -323,8 +331,11 @@ packages/
       lexer.test.ts
       preprocessor.test.ts
       parser.test.ts
+      parser-structure.test.ts
+      parser-compat.test.ts    Corpus diagnostics vs. baseline.json + allowlist.json
       rules.test.ts
       linter.test.ts
+      corpus/                  Sample programs and recorded baseline
   cobolinti-lsp/               LSP stdio server
     src/
       server.ts                Language Server Protocol entry point
@@ -488,6 +499,28 @@ npm run package    # runs build + prepackage + vsce package
 ```
 
 This produces `vscode-cobolinti-<version>.vsix` in `packages/vscode-cobolinti/`.
+
+## Parser
+
+The parser is a recursive-descent parser. It builds sentences and nested
+statements (`IF`/`ELSE`, inline `PERFORM`, `EVALUATE` `WHEN` bodies and
+conditional phrases such as `AT END` and `ON SIZE ERROR`), parses conditions
+into a tree, and records constructs it cannot parse in `unit.parseIssues`. The
+linter does not report these issues yet.
+
+Rules visit statements through the walker in `src/walker.ts` (`walkUnit`,
+`collectParagraphs`) instead of iterating `paragraph.statements`, so a construct
+nested inside an `IF` is seen. The supported grammar is listed in
+[COBOL-PARSER-CHECKLIST.md](COBOL-PARSER-CHECKLIST.md).
+
+Two checks guard the parser:
+
+- `tests/parser-compat.test.ts` lints `tests/corpus/` and compares the result
+  with `tests/corpus/baseline.json`. Intended changes are recorded in
+  `tests/corpus/allowlist.json`.
+- `tools/cobc-compare.mjs` parses the corpus with the built `dist/` and, when
+  GnuCOBOL's `cobc` is installed, compares its verdict with the parser's.
+  Without `cobc` it reports the parser column only.
 
 ## Roadmap
 

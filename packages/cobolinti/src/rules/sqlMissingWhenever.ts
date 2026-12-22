@@ -17,16 +17,8 @@
  * If real SQL exists but no WHENEVER SQLERROR is found, emit a diagnostic.
  */
 
-import {
-  CompilationUnit,
-  Diagnostic,
-  LintRule,
-  NodeType,
-  ExecSqlStatementNode,
-  ParagraphNode,
-  SectionNode,
-  AstNode,
-} from '../types.js';
+import { CompilationUnit, Diagnostic, ExecSqlStatementNode, LintRule, NodeType } from '../types.js';
+import { walkUnit } from '../walker.js';
 
 /** Bodies that are purely declarative — they don't execute and don't need WHENEVER. */
 const DECLARATIVE_PATTERN =
@@ -37,24 +29,11 @@ const WHENEVER_SQLERROR_PATTERN = /WHENEVER\s+SQLERROR/i;
 /** Pattern matching a WHENEVER NOT FOUND directive (also useful to check). */
 const WHENEVER_NOTFOUND_PATTERN = /WHENEVER\s+NOT\s+FOUND/i;
 
-function collectSqlBodies(statements: AstNode[]): string[] {
-  return statements
-    .filter(s => s.type === NodeType.ExecSqlStatement)
-    .map(s => (s as ExecSqlStatementNode).body);
-}
-
 function gatherAllBodies(unit: CompilationUnit): string[] {
-  if (!unit.procedureDivision) return [];
   const bodies: string[] = [];
-
-  for (const para of unit.procedureDivision.paragraphs as ParagraphNode[]) {
-    bodies.push(...collectSqlBodies(para.statements));
-  }
-  for (const section of unit.procedureDivision.sections as SectionNode[]) {
-    for (const para of section.paragraphs) {
-      bodies.push(...collectSqlBodies(para.statements));
-    }
-  }
+  walkUnit(unit, stmt => {
+    if (stmt.type === NodeType.ExecSqlStatement) bodies.push((stmt as ExecSqlStatementNode).body);
+  });
   return bodies;
 }
 

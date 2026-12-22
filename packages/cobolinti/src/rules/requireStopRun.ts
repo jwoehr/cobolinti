@@ -10,32 +10,17 @@
  * the main paragraph that already ends with STOP RUN.
  */
 
-import {
-  CompilationUnit,
-  Diagnostic,
-  LintRule,
-  NodeType,
-  ProcedureDivisionNode,
-} from '../types.js';
+import { CompilationUnit, Diagnostic, LintRule, NodeType, ProcedureDivisionNode } from '../types.js';
+import { walkProcedureDivision } from '../walker.js';
 
 function hasTerminator(proc: ProcedureDivisionNode): boolean {
-  // Collect all paragraphs: top-level first, then inside sections.
-  const allParagraphs = [
-    ...proc.paragraphs,
-    ...proc.sections.flatMap(s => s.paragraphs),
-  ];
-
-  for (const para of allParagraphs) {
-    for (const stmt of para.statements) {
-      if (
-        stmt.type === NodeType.StopRunStatement ||
-        stmt.type === NodeType.GobackStatement
-      ) {
-        return true;
-      }
+  let found = false;
+  walkProcedureDivision(proc, stmt => {
+    if (stmt.type === NodeType.StopRunStatement || stmt.type === NodeType.GobackStatement) {
+      found = true;
     }
-  }
-  return false;
+  });
+  return found;
 }
 
 export const requireStopRunRule: LintRule = {
@@ -50,10 +35,10 @@ export const requireStopRunRule: LintRule = {
     const proc = unit.procedureDivision;
 
     // Count total statements so we can skip truly empty procedure divisions.
-    const totalStatements = [
-      ...proc.paragraphs,
-      ...proc.sections.flatMap(s => s.paragraphs),
-    ].reduce((n, p) => n + p.statements.length, 0);
+    let totalStatements = 0;
+    walkProcedureDivision(proc, () => {
+      totalStatements++;
+    });
 
     if (totalStatements === 0) return diagnostics;
 

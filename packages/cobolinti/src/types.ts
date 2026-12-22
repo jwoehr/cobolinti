@@ -109,6 +109,13 @@ export enum NodeType {
   OpenStatement = 'OpenStatement',
   CloseStatement = 'CloseStatement',
 
+  // Nested constructs
+  EvaluateWhen = 'EvaluateWhen',
+
+  // Environment and data division entries
+  FileControlEntry = 'FileControlEntry',
+  FileDescription = 'FileDescription',
+
   // Compilation unit
   CompilationUnit = 'CompilationUnit',
 }
@@ -129,9 +136,47 @@ export interface CompilationUnit extends AstNode {
    */
   tokens?: Token[];
   identificationDivision?: IdentificationDivisionNode;
-  environmentDivision?: AstNode;
+  environmentDivision?: EnvironmentDivisionNode;
   dataDivision?: DataDivisionNode;
   procedureDivision?: ProcedureDivisionNode;
+  /**
+   * Places where the parser fell back to error recovery. The linter and the
+   * LSP server ignore this list; the differential harness counts it.
+   */
+  parseIssues?: ParseIssue[];
+}
+
+/** A location where the parser recovered from input it could not parse. */
+export interface ParseIssue {
+  message: string;
+  range: Range;
+}
+
+export interface FileControlEntryNode extends AstNode {
+  type: NodeType.FileControlEntry;
+  /** File name from the SELECT clause (uppercased). */
+  name: string;
+  /** Text after ASSIGN [TO] (uppercased, space separated). */
+  assignTo?: string;
+  organization?: string;
+  accessMode?: string;
+  recordKey?: string;
+  fileStatus?: string;
+}
+
+export interface EnvironmentDivisionNode extends AstNode {
+  type: NodeType.EnvironmentDivision;
+  /** True when SPECIAL-NAMES contains DECIMAL-POINT IS COMMA. */
+  decimalPointIsComma: boolean;
+  /** SELECT entries from FILE-CONTROL. */
+  fileControl: FileControlEntryNode[];
+}
+
+export interface FileDescriptionNode extends AstNode {
+  type: NodeType.FileDescription;
+  /** FD for a file description, SD for a sort description. */
+  kind: 'FD' | 'SD';
+  name: string;
 }
 
 export interface IdentificationDivisionNode extends AstNode {
@@ -163,6 +208,16 @@ export interface DataItemNode extends AstNode {
    * e.g. "ALL SPACES", "'ABC'", "ZERO", "HIGH-VALUES".
    */
   valueClause?: string;
+  /** Data name given in OCCURS ... DEPENDING ON (uppercased). */
+  dependingOn?: string;
+  /** Target name of a level-66 RENAMES clause (uppercased). */
+  renames?: string;
+  /** True when a SYNCHRONIZED / SYNC clause is present. */
+  isSynchronized?: boolean;
+  /** True when a JUSTIFIED / JUST clause is present. */
+  isJustified?: boolean;
+  /** True when BLANK WHEN ZERO is present. */
+  blankWhenZero?: boolean;
 }
 
 export interface DataDivisionNode extends AstNode {
@@ -171,11 +226,22 @@ export interface DataDivisionNode extends AstNode {
   localStorage: DataItemNode[];
   fileSection: DataItemNode[];
   linkage: DataItemNode[];
+  /** FD and SD entries of the FILE SECTION. */
+  fileDescriptions?: FileDescriptionNode[];
 }
 
 export interface ParagraphNode extends AstNode {
   type: NodeType.Paragraph;
   name: string;
+  /** Top-level statements of the paragraph. Nested statements are reached through the walker. */
+  statements: AstNode[];
+  /** The same statements grouped by full stop. */
+  sentences?: SentenceNode[];
+}
+
+/** A list of statements ended by a full stop. */
+export interface SentenceNode extends AstNode {
+  type: NodeType.Sentence;
   statements: AstNode[];
 }
 
@@ -183,6 +249,8 @@ export interface SectionNode extends AstNode {
   type: NodeType.Section;
   name: string;
   paragraphs: ParagraphNode[];
+  /** Statements that appear after the section header and before its first paragraph. */
+  leadingStatements?: AstNode[];
 }
 
 export interface ProcedureDivisionNode extends AstNode {
@@ -192,38 +260,206 @@ export interface ProcedureDivisionNode extends AstNode {
   paragraphs: ParagraphNode[];
   /** True when PROCEDURE DIVISION USING is present (signals a called subprogram). */
   hasUsingPhrase?: boolean;
+  /** Statements that appear before the first section or paragraph header. */
+  leadingStatements?: AstNode[];
 }
 
-export interface AlterStatementNode extends AstNode {
+// ---------------------------------------------------------------------------
+// Expressions and conditions
+// ---------------------------------------------------------------------------
+
+interface ExpressionBase {
+  range: Range;
+  /** Source tokens of the expression joined by single spaces. */
+  text: string;
+}
+
+export interface LiteralExpression extends ExpressionBase {
+  kind: 'literal';
+  /** Numeric literal, alphanumeric literal or figurative constant. */
+  literalKind: 'number' | 'string' | 'figurative';
+}
+
+export interface NameExpression extends ExpressionBase {
+  kind: 'name';
+  /** Uppercased data name (the first name of a qualified reference). */
+  name: string;
+  /** Uppercased qualifiers from OF / IN, innermost first. */
+  qualifiers: string[];
+  subscripts: ExpressionNode[];
+  refMod?: { start: ExpressionNode; length?: ExpressionNode };
+}
+
+export interface FunctionExpression extends ExpressionBase {
+  kind: 'function';
+  name: string;
+  args: ExpressionNode[];
+}
+
+export interface UnaryExpression extends ExpressionBase {
+  kind: 'unary';
+  op: '+' | '-';
+  operand: ExpressionNode;
+}
+
+export interface BinaryExpression extends ExpressionBase {
+  kind: 'binary';
+  op: '+' | '-' | '*' | '/' | '**';
+  left: ExpressionNode;
+  right: ExpressionNode;
+}
+
+export type ExpressionNode =
+  | LiteralExpression
+  | NameExpression
+  | FunctionExpression
+  | UnaryExpression
+  | BinaryExpression;
+
+export type RelationalOperator = '=' | '<' | '>' | '<=' | '>=' | '<>';
+
+interface ConditionBase {
+  range: Range;
+  /** Source tokens of the condition joined by single spaces. */
+  text: string;
+}
+
+export interface RelationCondition extends ConditionBase {
+  kind: 'relation';
+  /** Null when the subject is inherited from an earlier relation (abbreviated). */
+  left: ExpressionNode | null;
+  /** Null when the operator is inherited from an earlier relation (abbreviated). */
+  operator: RelationalOperator | null;
+  /** True for the forms IS NOT EQUAL, NOT >, and so on; operator holds the positive form. */
+  negated: boolean;
+  right: ExpressionNode;
+  /** True when the subject or the operator is inherited, as in "IF A = 1 OR 2". */
+  abbreviated: boolean;
+}
+
+export interface ClassCondition extends ConditionBase {
+  kind: 'class';
+  subject: ExpressionNode;
+  /** NUMERIC, ALPHABETIC, ALPHABETIC-LOWER or ALPHABETIC-UPPER. */
+  className: string;
+  negated: boolean;
+}
+
+export interface SignCondition extends ConditionBase {
+  kind: 'sign';
+  subject: ExpressionNode;
+  sign: 'POSITIVE' | 'NEGATIVE' | 'ZERO';
+  negated: boolean;
+}
+
+/** A bare name in a condition position, such as a level-88 condition name. */
+export interface ConditionNameCondition extends ConditionBase {
+  kind: 'condition-name';
+  name: ExpressionNode;
+}
+
+export interface CompoundCondition extends ConditionBase {
+  kind: 'compound';
+  op: 'AND' | 'OR';
+  left: ConditionNode;
+  right: ConditionNode;
+}
+
+export interface NotCondition extends ConditionBase {
+  kind: 'not';
+  operand: ConditionNode;
+}
+
+export type ConditionNode =
+  | RelationCondition
+  | ClassCondition
+  | SignCondition
+  | ConditionNameCondition
+  | CompoundCondition
+  | NotCondition;
+
+// ---------------------------------------------------------------------------
+// Statements
+// ---------------------------------------------------------------------------
+
+/** Conditional phrases that carry an imperative statement list. */
+export type HandlerKind =
+  | 'SIZE ERROR' | 'NOT SIZE ERROR'
+  | 'AT END' | 'NOT AT END'
+  | 'INVALID KEY' | 'NOT INVALID KEY'
+  | 'EXCEPTION' | 'NOT EXCEPTION'
+  | 'OVERFLOW' | 'NOT OVERFLOW'
+  | 'END-OF-PAGE' | 'NOT END-OF-PAGE'
+  | 'WHEN';
+
+export interface HandlerPhrase {
+  kind: HandlerKind;
+  range: Range;
+  /** The condition of a SEARCH ... WHEN phrase. */
+  condition?: ConditionNode;
+  body: AstNode[];
+}
+
+/** Fields shared by every statement node. */
+export interface StatementBase extends AstNode {
+  /** Uppercased names of the operands the statement references. */
+  operands?: string[];
+  /** Conditional phrases such as ON SIZE ERROR or AT END. */
+  handlers?: HandlerPhrase[];
+  /** True when the node was produced by error recovery. */
+  recovered?: boolean;
+}
+
+export interface AlterStatementNode extends StatementBase {
   type: NodeType.AlterStatement;
 }
 
-export interface GoToStatementNode extends AstNode {
+export interface GoToStatementNode extends StatementBase {
   type: NodeType.GoToStatement;
   targets: string[];
   /** True when DEPENDING ON clause is present (computed GO TO — not flagged). */
   hasDepending: boolean;
 }
 
-export interface StopRunStatementNode extends AstNode {
+export interface StopRunStatementNode extends StatementBase {
   type: NodeType.StopRunStatement;
 }
 
-export interface GobackStatementNode extends AstNode {
+export interface GobackStatementNode extends StatementBase {
   type: NodeType.GobackStatement;
 }
 
-export interface ExamineStatementNode extends AstNode {
+export interface ExamineStatementNode extends StatementBase {
   type: NodeType.ExamineStatement;
 }
 
-export interface EvaluateStatementNode extends AstNode {
+export interface EvaluateWhenNode extends AstNode {
+  type: NodeType.EvaluateWhen;
+  /** True for WHEN OTHER. */
+  isOther: boolean;
+  /** Raw selector tokens joined by spaces (uppercased). */
+  selectorText: string;
+  body: AstNode[];
+}
+
+export interface EvaluateStatementNode extends StatementBase {
   type: NodeType.EvaluateStatement;
   /** True when at least one WHEN OTHER clause is present in the EVALUATE block. */
   hasWhenOther: boolean;
+  /** The selection subjects, one per ALSO. */
+  subjects?: ConditionNode[];
+  whens?: EvaluateWhenNode[];
 }
 
-export interface CallStatementNode extends AstNode {
+export interface IfStatementNode extends StatementBase {
+  type: NodeType.IfStatement;
+  /** Null when the condition could not be parsed. */
+  condition: ConditionNode | null;
+  thenBranch: AstNode[];
+  elseBranch?: AstNode[];
+}
+
+export interface CallStatementNode extends StatementBase {
   type: NodeType.CallStatement;
   /** The call target — a string literal value (static) or an identifier name (dynamic). */
   target: string;
@@ -231,15 +467,36 @@ export interface CallStatementNode extends AstNode {
   isStatic: boolean;
 }
 
-export interface PerformStatementNode extends AstNode {
+export interface PerformVarying {
+  /** The index or counter name (uppercased). */
+  name: string;
+  from?: ExpressionNode;
+  by?: ExpressionNode;
+  until?: ConditionNode | null;
+}
+
+export interface PerformStatementNode extends StatementBase {
   type: NodeType.PerformStatement;
   /** Target paragraph/section name, if present. */
   target?: string;
   /** True when THRU / THROUGH clause is present. */
   hasThru: boolean;
+  /** The last procedure name of a THRU range. */
+  thruTarget?: string;
+  /** True for an inline PERFORM ... END-PERFORM. */
+  isInline?: boolean;
+  /** The repeat count of a TIMES phrase. */
+  times?: ExpressionNode;
+  until?: ConditionNode | null;
+  /** WITH TEST AFTER. */
+  testAfter?: boolean;
+  /** VARYING followed by AFTER phrases, outermost first. */
+  varying?: PerformVarying[];
+  /** The statements of an inline PERFORM. */
+  body?: AstNode[];
 }
 
-export interface GenericStatementNode extends AstNode {
+export interface GenericStatementNode extends StatementBase {
   type: NodeType.GenericStatement;
   /** The uppercased first keyword/identifier of the statement. */
   verb: string;
@@ -248,30 +505,22 @@ export interface GenericStatementNode extends AstNode {
    * Set for MOVE, ADD, and SUBTRACT statements only.
    */
   hasCorresponding?: boolean;
-  /**
-   * True when ON SIZE ERROR appears in the statement body.
-   * Set for COMPUTE statements only.
-   */
-  hasOnSizeError?: boolean;
-  /**
-   * Raw uppercased condition tokens joined by spaces, for IF statements.
-   * Captures everything between IF and the first THEN / statement verb / full stop.
-   */
-  conditionText?: string;
+  /** The right-hand side of a COMPUTE statement. */
+  expression?: ExpressionNode;
 }
 
-export interface ExecSqlStatementNode extends AstNode {
+export interface ExecSqlStatementNode extends StatementBase {
   type: NodeType.ExecSqlStatement;
   body: string;
 }
 
-export interface OpenStatementNode extends AstNode {
+export interface OpenStatementNode extends StatementBase {
   type: NodeType.OpenStatement;
   /** File names (uppercased) opened by this statement. */
   fileNames: string[];
 }
 
-export interface CloseStatementNode extends AstNode {
+export interface CloseStatementNode extends StatementBase {
   type: NodeType.CloseStatement;
   /** File names (uppercased) closed by this statement. */
   fileNames: string[];

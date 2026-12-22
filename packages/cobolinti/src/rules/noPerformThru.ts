@@ -19,36 +19,21 @@ import {
   LintRule,
   NodeType,
   PerformStatementNode,
-  ParagraphNode,
-  SectionNode,
   AstNode,
 } from '../types.js';
+import { walkUnit } from '../walker.js';
 
-function walkStatements(statements: AstNode[], diagnostics: Diagnostic[], ruleId: string): void {
-  for (const stmt of statements) {
-    if (stmt.type === NodeType.PerformStatement) {
-      const perform = stmt as PerformStatementNode;
-      if (perform.hasThru) {
-        diagnostics.push({
-          ruleId,
-          severity: 'warning',
-          message: `PERFORM … THRU creates range coupling; inserting a paragraph between the endpoints silently changes behaviour. Prefer explicit PERFORM of each paragraph by name.`,
-          range: stmt.range,
-        });
-      }
+function checkStatement(stmt: AstNode, diagnostics: Diagnostic[], ruleId: string): void {
+  if (stmt.type === NodeType.PerformStatement) {
+    const perform = stmt as PerformStatementNode;
+    if (perform.hasThru) {
+      diagnostics.push({
+        ruleId,
+        severity: 'warning',
+        message: `PERFORM … THRU creates range coupling; inserting a paragraph between the endpoints silently changes behaviour. Prefer explicit PERFORM of each paragraph by name.`,
+        range: stmt.range,
+      });
     }
-  }
-}
-
-function walkParagraphs(paragraphs: ParagraphNode[], diagnostics: Diagnostic[], ruleId: string): void {
-  for (const para of paragraphs) {
-    walkStatements(para.statements, diagnostics, ruleId);
-  }
-}
-
-function walkSections(sections: SectionNode[], diagnostics: Diagnostic[], ruleId: string): void {
-  for (const section of sections) {
-    walkParagraphs(section.paragraphs, diagnostics, ruleId);
   }
 }
 
@@ -61,8 +46,8 @@ export const noPerformThruRule: LintRule = {
     const diagnostics: Diagnostic[] = [];
     if (!unit.procedureDivision) return diagnostics;
 
-    walkParagraphs(unit.procedureDivision.paragraphs, diagnostics, this.id);
-    walkSections(unit.procedureDivision.sections, diagnostics, this.id);
+    walkUnit(unit, stmt => checkStatement(stmt, diagnostics, this.id));
+
 
     return diagnostics;
   },

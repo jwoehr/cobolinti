@@ -18,78 +18,47 @@
  * results when the programmer intended a full boolean expression. The safe
  * fix is to write out the full subject and operator in every branch.
  *
- * Detection heuristic: scan the conditionText of IF statements. If OR or AND
- * is followed directly by a literal or identifier WITHOUT a relational
- * operator (= < > <= >= <> NOT EQUAL LESS GREATER) in between, the condition
- * is likely abbreviated. This is a conservative check — it only fires when
- * there is at least one clear case of OR/AND <value> without an operator.
+ * Detection: the parser marks a relation as abbreviated when its subject or
+ * operator is inherited from an earlier relation (for example "OR 2"). The rule
+ * fires on any IF whose condition tree contains such a relation.
  */
 
 import {
+  AstNode,
   CompilationUnit,
+  ConditionNode,
   Diagnostic,
+  IfStatementNode,
   LintRule,
   NodeType,
-  GenericStatementNode,
-  ParagraphNode,
-  SectionNode,
-  AstNode,
 } from '../types.js';
+import { walkUnit } from '../walker.js';
 
-/** Relational operators and keywords that can follow OR/AND in a full condition. */
-const REL_OPS = new Set([
-  '=', '<', '>', '<=', '>=', '<>', 'NOT', 'EQUAL', 'LESS', 'GREATER',
-  'POSITIVE', 'NEGATIVE', 'ZERO', 'NUMERIC', 'ALPHABETIC',
-  'ALPHABETIC-LOWER', 'ALPHABETIC-UPPER',
-]);
-
-/**
- * Returns true when the condition text looks like an abbreviated condition.
- *
- * The heuristic: after OR or AND (optionally preceded by NOT), if the very
- * next token is a *numeric or string literal* (not a data name, not a
- * relational operator, not another connector), the condition is abbreviated.
- *
- * We deliberately exclude plain identifiers from triggering the rule because
- * "IF A = 1 OR B = 2" is fully spelled out — B is the subject of the second
- * branch. Only a bare literal like "OR 2" is unambiguously abbreviated.
- *
- * Tokenises on whitespace.
- */
-function isAbbreviated(conditionText: string): boolean {
-  const tokens = conditionText.trim().split(/\s+/);
-  for (let i = 0; i < tokens.length - 1; i++) {
-    const tok = tokens[i];
-    if (tok === 'OR' || tok === 'AND') {
-      // Skip a leading NOT
-      let next = tokens[i + 1];
-      if (next === 'NOT' && i + 2 < tokens.length) next = tokens[i + 2];
-      // A numeric literal immediately after OR/AND is a clear abbreviation signal
-      if (/^\d/.test(next) || next.startsWith("'") || next.startsWith('"')) {
-        return true;
-      }
-    }
+/** True when the condition tree contains a relation with an inherited subject or operator. */
+function hasAbbreviation(cond: ConditionNode | null): boolean {
+  if (!cond) return false;
+  switch (cond.kind) {
+    case 'relation':
+      return cond.abbreviated;
+    case 'compound':
+      return hasAbbreviation(cond.left) || hasAbbreviation(cond.right);
+    case 'not':
+      return hasAbbreviation(cond.operand);
+    default:
+      return false;
   }
-  return false;
 }
 
-function walkStatements(
-  statements: AstNode[],
-  diagnostics: Diagnostic[],
-  ruleId: string,
-): void {
-  for (const stmt of statements) {
-    if (stmt.type === NodeType.GenericStatement) {
-      const gs = stmt as GenericStatementNode;
-      if (gs.verb === 'IF' && gs.conditionText && isAbbreviated(gs.conditionText)) {
-        diagnostics.push({
-          ruleId,
-          severity: 'warning',
-          message: `IF statement appears to use an abbreviated relational condition: "${gs.conditionText}". Abbreviated conditions (e.g. "IF X = 1 OR 2") inherit the subject and operator from the previous branch, which is frequently misread. Write the full condition in each branch instead.`,
-          range: stmt.range,
-        });
-      }
-    }
+function checkStatement(stmt: AstNode, diagnostics: Diagnostic[], ruleId: string): void {
+  if (stmt.type !== NodeType.IfStatement) return;
+  const cond = (stmt as IfStatementNode).condition;
+  if (cond && hasAbbreviation(cond)) {
+    diagnostics.push({
+      ruleId,
+      severity: 'warning',
+      message: `IF statement appears to use an abbreviated relational condition: "${cond.text}". Abbreviated conditions (e.g. "IF X = 1 OR 2") inherit the subject and operator from the previous branch, which is frequently misread. Write the full condition in each branch instead.`,
+      range: { start: stmt.range.start, end: cond.range.end },
+    });
   }
 }
 
@@ -100,17 +69,7 @@ export const noAbbreviatedConditionsRule: LintRule = {
 
   check(unit: CompilationUnit): Diagnostic[] {
     const diagnostics: Diagnostic[] = [];
-    if (!unit.procedureDivision) return diagnostics;
-
-    for (const para of unit.procedureDivision.paragraphs as ParagraphNode[]) {
-      walkStatements(para.statements, diagnostics, this.id);
-    }
-    for (const section of unit.procedureDivision.sections as SectionNode[]) {
-      for (const para of section.paragraphs) {
-        walkStatements(para.statements, diagnostics, this.id);
-      }
-    }
-
+    walkUnit(unit, stmt => checkStatement(stmt, diagnostics, this.id));
     return diagnostics;
   },
 };
