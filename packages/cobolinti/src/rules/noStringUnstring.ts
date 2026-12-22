@@ -22,27 +22,20 @@ import {
   LintRule,
   NodeType,
   GenericStatementNode,
-  ParagraphNode,
-  SectionNode,
   AstNode,
 } from '../types.js';
+import { walkUnit } from '../walker.js';
 
-function walkStatements(
-  statements: AstNode[],
-  diagnostics: Diagnostic[],
-  ruleId: string,
-): void {
-  for (const stmt of statements) {
-    if (stmt.type === NodeType.GenericStatement) {
-      const gs = stmt as GenericStatementNode;
-      if (gs.verb === 'STRING' || gs.verb === 'UNSTRING') {
-        diagnostics.push({
-          ruleId,
-          severity: 'info',
-          message: `${gs.verb} statement detected. Consider reference modification (DATA(start:length)) or INSPECT instead — STRING/UNSTRING are error-prone and hard to review.`,
-          range: stmt.range,
-        });
-      }
+function checkStatement(stmt: AstNode, diagnostics: Diagnostic[], ruleId: string): void {
+  if (stmt.type === NodeType.GenericStatement) {
+    const gs = stmt as GenericStatementNode;
+    if (gs.verb === 'STRING' || gs.verb === 'UNSTRING') {
+      diagnostics.push({
+        ruleId,
+        severity: 'info',
+        message: `${gs.verb} statement detected. Consider reference modification (DATA(start:length)) or INSPECT instead — STRING/UNSTRING are error-prone and hard to review.`,
+        range: stmt.range,
+      });
     }
   }
 }
@@ -56,14 +49,8 @@ export const noStringUnstringRule: LintRule = {
     const diagnostics: Diagnostic[] = [];
     if (!unit.procedureDivision) return diagnostics;
 
-    for (const para of unit.procedureDivision.paragraphs as ParagraphNode[]) {
-      walkStatements(para.statements, diagnostics, this.id);
-    }
-    for (const section of unit.procedureDivision.sections as SectionNode[]) {
-      for (const para of section.paragraphs) {
-        walkStatements(para.statements, diagnostics, this.id);
-      }
-    }
+    walkUnit(unit, stmt => checkStatement(stmt, diagnostics, this.id));
+
 
     return diagnostics;
   },

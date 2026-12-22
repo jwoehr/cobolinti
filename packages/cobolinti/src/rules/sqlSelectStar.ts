@@ -20,10 +20,9 @@ import {
   LintRule,
   NodeType,
   ExecSqlStatementNode,
-  ParagraphNode,
-  SectionNode,
   AstNode,
 } from '../types.js';
+import { walkUnit } from '../walker.js';
 
 /** Returns true when the SQL body contains a bare SELECT * wildcard. */
 function hasBareSelectStar(body: string): boolean {
@@ -32,23 +31,17 @@ function hasBareSelectStar(body: string): boolean {
   return /SELECT\s+\*/i.test(body) && !/\(\s*\*\s*\)/i.test(body);
 }
 
-function walkStatements(
-  statements: AstNode[],
-  diagnostics: Diagnostic[],
-  ruleId: string,
-): void {
-  for (const stmt of statements) {
-    if (stmt.type === NodeType.ExecSqlStatement) {
-      const sql = stmt as ExecSqlStatementNode;
-      if (hasBareSelectStar(sql.body)) {
-        diagnostics.push({
-          ruleId,
-          severity: 'warning',
-          message:
-            'Avoid SELECT * in embedded SQL. Explicit column lists are resilient to schema changes and prevent host-variable mismatch errors.',
-          range: stmt.range,
-        });
-      }
+function checkStatement(stmt: AstNode, diagnostics: Diagnostic[], ruleId: string): void {
+  if (stmt.type === NodeType.ExecSqlStatement) {
+    const sql = stmt as ExecSqlStatementNode;
+    if (hasBareSelectStar(sql.body)) {
+      diagnostics.push({
+        ruleId,
+        severity: 'warning',
+        message:
+          'Avoid SELECT * in embedded SQL. Explicit column lists are resilient to schema changes and prevent host-variable mismatch errors.',
+        range: stmt.range,
+      });
     }
   }
 }
@@ -62,14 +55,8 @@ export const sqlSelectStarRule: LintRule = {
     const diagnostics: Diagnostic[] = [];
     if (!unit.procedureDivision) return diagnostics;
 
-    for (const para of unit.procedureDivision.paragraphs as ParagraphNode[]) {
-      walkStatements(para.statements, diagnostics, this.id);
-    }
-    for (const section of unit.procedureDivision.sections as SectionNode[]) {
-      for (const para of section.paragraphs) {
-        walkStatements(para.statements, diagnostics, this.id);
-      }
-    }
+    walkUnit(unit, stmt => checkStatement(stmt, diagnostics, this.id));
+
 
     return diagnostics;
   },

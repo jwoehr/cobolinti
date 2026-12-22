@@ -18,58 +18,15 @@
  */
 
 import {
+  AstNode,
+  CloseStatementNode,
   CompilationUnit,
   Diagnostic,
   LintRule,
   NodeType,
   OpenStatementNode,
-  CloseStatementNode,
-  ParagraphNode,
-  SectionNode,
-  AstNode,
 } from '../types.js';
-
-function collectFileOps(
-  statements: AstNode[],
-  opened: Map<string, AstNode>,
-  closed: Set<string>,
-): void {
-  for (const stmt of statements) {
-    if (stmt.type === NodeType.OpenStatement) {
-      const open = stmt as OpenStatementNode;
-      for (const name of open.fileNames) {
-        if (!opened.has(name)) {
-          opened.set(name, stmt);
-        }
-      }
-    } else if (stmt.type === NodeType.CloseStatement) {
-      const close = stmt as CloseStatementNode;
-      for (const name of close.fileNames) {
-        closed.add(name);
-      }
-    }
-  }
-}
-
-function walkParagraphs(
-  paragraphs: ParagraphNode[],
-  opened: Map<string, AstNode>,
-  closed: Set<string>,
-): void {
-  for (const para of paragraphs) {
-    collectFileOps(para.statements, opened, closed);
-  }
-}
-
-function walkSections(
-  sections: SectionNode[],
-  opened: Map<string, AstNode>,
-  closed: Set<string>,
-): void {
-  for (const section of sections) {
-    walkParagraphs(section.paragraphs, opened, closed);
-  }
-}
+import { walkUnit } from '../walker.js';
 
 export const noOpenWithoutCloseRule: LintRule = {
   id: 'no-open-without-close',
@@ -83,8 +40,15 @@ export const noOpenWithoutCloseRule: LintRule = {
     const opened = new Map<string, AstNode>(); // name → OPEN statement node
     const closed = new Set<string>();
 
-    walkParagraphs(unit.procedureDivision.paragraphs, opened, closed);
-    walkSections(unit.procedureDivision.sections, opened, closed);
+    walkUnit(unit, stmt => {
+      if (stmt.type === NodeType.OpenStatement) {
+        for (const name of (stmt as OpenStatementNode).fileNames) {
+          if (!opened.has(name)) opened.set(name, stmt);
+        }
+      } else if (stmt.type === NodeType.CloseStatement) {
+        for (const name of (stmt as CloseStatementNode).fileNames) closed.add(name);
+      }
+    });
 
     for (const [name, openNode] of opened) {
       if (!closed.has(name)) {

@@ -15,33 +15,18 @@ import {
   Diagnostic,
   LintRule,
   NodeType,
-  ParagraphNode,
-  SectionNode,
   AstNode,
 } from '../types.js';
+import { walkUnit } from '../walker.js';
 
-function walkStatements(statements: AstNode[], diagnostics: Diagnostic[], ruleId: string): void {
-  for (const stmt of statements) {
-    if (stmt.type === NodeType.ExamineStatement) {
-      diagnostics.push({
-        ruleId,
-        severity: 'warning',
-        message: 'EXAMINE is an obsolete COBOL-61 verb. Replace with INSPECT.',
-        range: stmt.range,
-      });
-    }
-  }
-}
-
-function walkParagraphs(paragraphs: ParagraphNode[], diagnostics: Diagnostic[], ruleId: string): void {
-  for (const para of paragraphs) {
-    walkStatements(para.statements, diagnostics, ruleId);
-  }
-}
-
-function walkSections(sections: SectionNode[], diagnostics: Diagnostic[], ruleId: string): void {
-  for (const section of sections) {
-    walkParagraphs(section.paragraphs, diagnostics, ruleId);
+function checkStatement(stmt: AstNode, diagnostics: Diagnostic[], ruleId: string): void {
+  if (stmt.type === NodeType.ExamineStatement) {
+    diagnostics.push({
+      ruleId,
+      severity: 'warning',
+      message: 'EXAMINE is an obsolete COBOL-61 verb. Replace with INSPECT.',
+      range: stmt.range,
+    });
   }
 }
 
@@ -54,8 +39,8 @@ export const noExamineRule: LintRule = {
     const diagnostics: Diagnostic[] = [];
     if (!unit.procedureDivision) return diagnostics;
 
-    walkParagraphs(unit.procedureDivision.paragraphs, diagnostics, this.id);
-    walkSections(unit.procedureDivision.sections, diagnostics, this.id);
+    walkUnit(unit, stmt => checkStatement(stmt, diagnostics, this.id));
+
 
     return diagnostics;
   },

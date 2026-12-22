@@ -20,7 +20,6 @@ import {
   CompilationUnit,
   Diagnostic,
   LintRule,
-  NodeType,
   DataItemNode,
 } from '../types.js';
 

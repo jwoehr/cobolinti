@@ -55,6 +55,17 @@ const KEYWORDS = new Set([
   'PROCESS',
 ]);
 
+/**
+ * Pre-scan for SPECIAL-NAMES. DECIMAL-POINT IS COMMA. It changes how numeric
+ * literals are tokenized, so it must be known before the first line is lexed.
+ */
+function hasDecimalPointIsComma(lines: string[]): boolean {
+  return lines.some(line => {
+    if (/^.{6}[*/]/.test(line) || /^\s*\*>/.test(line)) return false;
+    return /\bDECIMAL-POINT\s+IS\s+COMMA\b/i.test(line);
+  });
+}
+
 // ---------------------------------------------------------------------------
 // Lexer
 // ---------------------------------------------------------------------------
@@ -78,6 +89,7 @@ export function tokenize(source: string, initialFormat: SourceFormat = SourceFor
   const tokens: Token[] = [];
   const processOptions: string[] = [];
   let format = initialFormat;
+  const decimalComma = hasDecimalPointIsComma(lines);
 
   for (let lineIdx = 0; lineIdx < lines.length; lineIdx++) {
     const rawLine = lines[lineIdx];
@@ -116,9 +128,9 @@ export function tokenize(source: string, initialFormat: SourceFormat = SourceFor
     }
 
     if (format === SourceFormat.Fixed) {
-      lexFixedLine(rawLine, lineIdx, tokens);
+      lexFixedLine(rawLine, lineIdx, tokens, decimalComma);
     } else {
-      lexFreeLine(rawLine, lineIdx, tokens);
+      lexFreeLine(rawLine, lineIdx, tokens, decimalComma);
     }
   }
 
@@ -135,7 +147,7 @@ export function tokenize(source: string, initialFormat: SourceFormat = SourceFor
 // Fixed-format line lexer
 // ---------------------------------------------------------------------------
 
-function lexFixedLine(rawLine: string, lineIdx: number, tokens: Token[]): void {
+function lexFixedLine(rawLine: string, lineIdx: number, tokens: Token[], decimalComma: boolean): void {
   // Pad to at least 7 chars so indicator area access is safe
   const line = rawLine.padEnd(7, ' ');
 
@@ -186,26 +198,32 @@ function lexFixedLine(rawLine: string, lineIdx: number, tokens: Token[]): void {
 
   if (codeArea.trim().length === 0) return;
 
-  lexCodeArea(codeArea, lineIdx, 7, tokens);
+  lexCodeArea(codeArea, lineIdx, 7, tokens, decimalComma);
 }
 
 // ---------------------------------------------------------------------------
 // Free-format line lexer
 // ---------------------------------------------------------------------------
 
-function lexFreeLine(rawLine: string, lineIdx: number, tokens: Token[]): void {
+function lexFreeLine(rawLine: string, lineIdx: number, tokens: Token[], decimalComma: boolean): void {
   if (rawLine.trim().length === 0) return;
-  lexCodeArea(rawLine, lineIdx, 0, tokens);
+  lexCodeArea(rawLine, lineIdx, 0, tokens, decimalComma);
 }
 
 // ---------------------------------------------------------------------------
 // Code area tokenizer (shared between fixed and free format)
 // ---------------------------------------------------------------------------
 
-function lexCodeArea(code: string, lineIdx: number, colOffset: number, tokens: Token[]): void {
+function lexCodeArea(
+  code: string,
+  lineIdx: number,
+  colOffset: number,
+  tokens: Token[],
+  decimalComma: boolean,
+): void {
   // Strip inline comments (*> ...)
   const inlineCommentIdx = code.indexOf('*>');
-  let effective = inlineCommentIdx >= 0 ? code.substring(0, inlineCommentIdx) : code;
+  const effective = inlineCommentIdx >= 0 ? code.substring(0, inlineCommentIdx) : code;
 
   // Check for /COPY or /INCLUDE (IFS-style copybook includes)
   const copyIncludeMatch = effective.match(/^(\s*)(\/COPY|\/INCLUDE)\s+(.*)/i);
@@ -286,20 +304,35 @@ function lexCodeArea(code: string, lineIdx: number, colOffset: number, tokens: T
       continue;
     }
 
-    // Numeric literal
+    // Numeric literal, or a user-defined word that starts with digits such as 1000-MAIN
     if (/[0-9]/.test(effective[pos]) || (effective[pos] === '-' && /[0-9]/.test(effective[pos + 1] ?? ''))) {
       let end = pos + 1;
       while (end < effective.length) {
         if (/[0-9]/.test(effective[end])) {
           end++;
-        } else if (effective[end] === '.' && /[0-9]/.test(effective[end + 1] ?? '')) {
-          // A dot is a decimal point only when the next character is also a digit.
-          // A trailing dot (e.g. "0." at end of statement) is a full-stop terminator
-          // and must not be consumed as part of the literal.
+        } else if (
+          (decimalComma ? effective[end] === ',' : effective[end] === '.') &&
+          /[0-9]/.test(effective[end + 1] ?? '')
+        ) {
+          // A dot (or a comma under DECIMAL-POINT IS COMMA) is a decimal point only
+          // when the next character is also a digit. A trailing dot (e.g. "0." at end
+          // of statement) is a full-stop terminator and must not be consumed.
           end++;
         } else {
           break;
         }
+      }
+      // Digits followed directly by a letter or hyphen form a word, e.g. "1000-MAIN".
+      const wordMatch = effective[pos] !== '-' && /^[0-9]+[A-Za-z\-_][A-Za-z0-9\-_]*/.exec(effective.substring(pos));
+      if (wordMatch && /[A-Za-z]/.test(wordMatch[0]) && wordMatch[0].length > end - pos) {
+        end = pos + wordMatch[0].length;
+        tokens.push({
+          type: TokenType.Identifier,
+          value: effective.substring(pos, end),
+          range: makeRange(lineIdx, colOffset + pos, lineIdx, colOffset + end),
+        });
+        pos = end;
+        continue;
       }
       tokens.push({
         type: TokenType.Literal,
@@ -326,7 +359,7 @@ function lexCodeArea(code: string, lineIdx: number, colOffset: number, tokens: T
     }
 
     // Punctuation
-    if ('.,;()[]'.includes(effective[pos])) {
+    if ('.,;()[]:'.includes(effective[pos])) {
       tokens.push({
         type: TokenType.Punctuation,
         value: effective[pos],

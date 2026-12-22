@@ -1,0 +1,37 @@
+{
+  "fixed-basic.cbl": {
+    "reason": "The new parser keeps OCCURS out of the PIC clause, so no-occurs-without-indexed-by now fires on WS-ENTRY. It also reaches the GO TO nested inside IF, which the heuristic parser never saw. The ADD diagnostic comes from no-compute-without-on-size-error, which now covers ADD, SUBTRACT, MULTIPLY and DIVIDE.",
+    "add": [
+      "no-occurs-without-indexed-by|10:10|\"WS-ENTRY\" has an OCCURS clause but no INDEXED BY. Adding INDEXED BY allows SET and PERFORM VARYING to use an INDEX type, which is faster than integer subscripts on IBM i.",
+      "no-unqualified-goto|21:15|Unqualified GO TO \"LOOP-PARA\" reduces readability. Prefer PERFORM or EVALUATE.",
+      "no-compute-without-on-size-error|19:11|ADD statement has no ON SIZE ERROR clause. Numeric overflow is silently truncated without it. Add ON SIZE ERROR to handle overflow explicitly."
+    ]
+  },
+  "fixed-fileio.cbl": {
+    "reason": "New rules require-file-status and no-io-without-handler: neither SELECT has a FILE STATUS clause, and the WRITE on OUTFILE has no INVALID KEY phrase.",
+    "add": [
+      "require-file-status|6:11|File \"INFILE\" has no FILE STATUS clause. Without it the program cannot test the result of an I/O statement.",
+      "require-file-status|8:11|File \"OUTFILE\" has no FILE STATUS clause. Without it the program cannot test the result of an I/O statement.",
+      "no-io-without-handler|27:23|WRITE on file \"OUTFILE\" has no INVALID KEY phrase and the file has no FILE STATUS clause. A failure ends the program with a runtime file error."
+    ]
+  },
+  "fixed-sql.sqlcblle": {
+    "reason": "Host variables (:NAME) inside EXEC SQL are now references, including those on continuation lines of a multi-line statement. WS-NAME was a false positive.",
+    "remove": [
+      "no-unused-working-storage|5:7|Working-storage item \"WS-NAME\" (level 1) is not referenced in the procedure division."
+    ]
+  },
+  "fixed-subprogram.cbl": {
+    "reason": "New rule no-call-without-on-exception: both CALL statements lack an ON EXCEPTION phrase.",
+    "add": [
+      "no-call-without-on-exception|12:11|CALL statement has no ON EXCEPTION clause. A program that cannot be found or activated ends this program with a runtime error.",
+      "no-call-without-on-exception|13:11|CALL statement has no ON EXCEPTION clause. A program that cannot be found or activated ends this program with a runtime error."
+    ]
+  },
+  "free-paragraphs.cbl": {
+    "reason": "no-compute-without-on-size-error now covers ADD, SUBTRACT, MULTIPLY and DIVIDE, so the ADD inside the inline PERFORM is reported.",
+    "add": [
+      "no-compute-without-on-size-error|11:8|ADD statement has no ON SIZE ERROR clause. Numeric overflow is silently truncated without it. Add ON SIZE ERROR to handle overflow explicitly."
+    ]
+  }
+}
