@@ -2057,3 +2057,478 @@ describe('consistent-quote-style rule', () => {
     expect(diags.length).toBeGreaterThanOrEqual(2);
   });
 });
+
+// ---------------------------------------------------------------------------
+// Batch: file I/O, paragraph flow, CALL, arithmetic and parse issues
+// ---------------------------------------------------------------------------
+
+import { requireFileStatusRule } from '../src/rules/requireFileStatus.js';
+import { noIoWithoutHandlerRule } from '../src/rules/noIoWithoutHandler.js';
+import { noUndefinedParagraphRule } from '../src/rules/noUndefinedParagraph.js';
+import { noUnusedParagraphRule } from '../src/rules/noUnusedParagraph.js';
+import { noDuplicateParagraphNameRule } from '../src/rules/noDuplicateParagraphName.js';
+import { noCallWithoutOnExceptionRule } from '../src/rules/noCallWithoutOnException.js';
+import { noUnreachableCodeRule } from '../src/rules/noUnreachableCode.js';
+import { parseIssueRule } from '../src/rules/parseIssue.js';
+
+/** Build a fixed-format program from free-standing lines (each indented to column 8). */
+function program(lines: string[]): string {
+  return lines
+    .map((l, i) => `${String((i + 1) * 100).padStart(6, '0')} ${l}`)
+    .join('\n') + '\n';
+}
+
+const IDENT = ['IDENTIFICATION DIVISION.', 'PROGRAM-ID. TST.'];
+
+describe('require-file-status rule', () => {
+  const env = (select: string[]) => [
+    ...IDENT,
+    'ENVIRONMENT DIVISION.',
+    'INPUT-OUTPUT SECTION.',
+    'FILE-CONTROL.',
+    ...select,
+    'PROCEDURE DIVISION.',
+    'MAIN-PARA.',
+    '    STOP RUN.',
+  ];
+
+  test('reports a SELECT without FILE STATUS', () => {
+    const unit = parseSource(program(env(['    SELECT INFILE ASSIGN TO DISK-INFILE.'])));
+    const diags = requireFileStatusRule.check(unit);
+    expect(diags).toHaveLength(1);
+    expect(diags[0].ruleId).toBe('require-file-status');
+    expect(diags[0].message).toContain('INFILE');
+  });
+
+  test('no diagnostic when FILE STATUS is present', () => {
+    const unit = parseSource(program(env([
+      '    SELECT INFILE ASSIGN TO DISK-INFILE',
+      '        FILE STATUS IS WS-FS.',
+    ])));
+    expect(requireFileStatusRule.check(unit)).toHaveLength(0);
+  });
+});
+
+describe('no-io-without-handler rule', () => {
+  const build = (select: string[], body: string[], extra: string[] = []) => program([
+    ...IDENT,
+    'ENVIRONMENT DIVISION.',
+    'INPUT-OUTPUT SECTION.',
+    'FILE-CONTROL.',
+    ...select,
+    'DATA DIVISION.',
+    'FILE SECTION.',
+    'FD INFILE.',
+    '01 IN-REC PIC X(80).',
+    'FD OUTFILE.',
+    '01 OUT-REC PIC X(80).',
+    'WORKING-STORAGE SECTION.',
+    '01 WS-FS PIC XX.',
+    'PROCEDURE DIVISION.',
+    ...extra,
+    'MAIN-PARA.',
+    ...body,
+    '    STOP RUN.',
+  ]);
+  const plain = [
+    '    SELECT INFILE ASSIGN TO DISK-INFILE.',
+    '    SELECT OUTFILE ASSIGN TO DISK-OUTFILE.',
+  ];
+  const withStatus = [
+    '    SELECT INFILE ASSIGN TO DISK-INFILE FILE STATUS IS WS-FS.',
+    '    SELECT OUTFILE ASSIGN TO DISK-OUTFILE FILE STATUS IS WS-FS.',
+  ];
+
+  test('reports READ without AT END or FILE STATUS', () => {
+    const unit = parseSource(build(plain, ['    READ INFILE.']));
+    const diags = noIoWithoutHandlerRule.check(unit);
+    expect(diags).toHaveLength(1);
+    expect(diags[0].ruleId).toBe('no-io-without-handler');
+    expect(diags[0].message).toContain('READ');
+  });
+
+  test('no diagnostic for READ with AT END', () => {
+    const unit = parseSource(build(plain, ['    READ INFILE AT END CONTINUE END-READ.']));
+    expect(noIoWithoutHandlerRule.check(unit)).toHaveLength(0);
+  });
+
+  test('NOT AT END alone does not handle a failure', () => {
+    const unit = parseSource(build(plain, ['    READ INFILE NOT AT END CONTINUE END-READ.']));
+    expect(noIoWithoutHandlerRule.check(unit)).toHaveLength(1);
+  });
+
+  test('reports WRITE on a file with no FILE STATUS, resolving the record to its file', () => {
+    const unit = parseSource(build(plain, ['    WRITE OUT-REC.']));
+    const diags = noIoWithoutHandlerRule.check(unit);
+    expect(diags).toHaveLength(1);
+    expect(diags[0].message).toContain('"OUTFILE"');
+  });
+
+  test('no diagnostic for WRITE with INVALID KEY', () => {
+    const unit = parseSource(build(plain, ['    WRITE OUT-REC INVALID KEY CONTINUE END-WRITE.']));
+    expect(noIoWithoutHandlerRule.check(unit)).toHaveLength(0);
+  });
+
+  test('no diagnostic when the file has a FILE STATUS clause', () => {
+    const unit = parseSource(build(withStatus, ['    READ INFILE.', '    WRITE OUT-REC.']));
+    expect(noIoWithoutHandlerRule.check(unit)).toHaveLength(0);
+  });
+
+  test('no diagnostic when the program has a USE declarative', () => {
+    const unit = parseSource(build(plain, ['    READ INFILE.'], [
+      'DECLARATIVES.',
+      'ERR-SECTION SECTION.',
+      '    USE AFTER STANDARD ERROR PROCEDURE ON INFILE.',
+      'ERR-PARA.',
+      '    CONTINUE.',
+      'END DECLARATIVES.',
+    ]));
+    expect(noIoWithoutHandlerRule.check(unit)).toHaveLength(0);
+  });
+});
+
+describe('no-undefined-paragraph rule', () => {
+  const build = (body: string[]) => program([
+    ...IDENT,
+    'PROCEDURE DIVISION.',
+    'MAIN-PARA.',
+    ...body,
+    '    STOP RUN.',
+    'WORK-PARA.',
+    '    CONTINUE.',
+  ]);
+
+  test('reports PERFORM of an undefined paragraph', () => {
+    const diags = noUndefinedParagraphRule.check(parseSource(build(['    PERFORM MISSING-PARA.'])));
+    expect(diags).toHaveLength(1);
+    expect(diags[0].ruleId).toBe('no-undefined-paragraph');
+    expect(diags[0].message).toContain('MISSING-PARA');
+  });
+
+  test('reports GO TO and THRU targets that are undefined', () => {
+    const diags = noUndefinedParagraphRule.check(parseSource(build([
+      '    PERFORM WORK-PARA THRU NOWHERE-EXIT.',
+      '    GO TO LOST-PARA.',
+    ])));
+    expect(diags.map(d => d.message)).toEqual([
+      expect.stringContaining('NOWHERE-EXIT'),
+      expect.stringContaining('LOST-PARA'),
+    ]);
+  });
+
+  test('no diagnostic for defined paragraphs, sections and counted PERFORMs', () => {
+    const unit = parseSource(program([
+      ...IDENT,
+      'PROCEDURE DIVISION.',
+      'MAIN-SECTION SECTION.',
+      'MAIN-PARA.',
+      '    PERFORM WORK-PARA.',
+      '    PERFORM WORK-PARA 3 TIMES.',
+      '    PERFORM OTHER-SECTION.',
+      '    STOP RUN.',
+      'WORK-PARA.',
+      '    CONTINUE.',
+      'OTHER-SECTION SECTION.',
+      'OTHER-PARA.',
+      '    CONTINUE.',
+    ]));
+    expect(noUndefinedParagraphRule.check(unit)).toHaveLength(0);
+  });
+
+  test('stays silent when the procedure division has a COPY directive', () => {
+    const unit = parseSource(program([
+      ...IDENT,
+      'PROCEDURE DIVISION.',
+      'MAIN-PARA.',
+      '    PERFORM FROM-COPYBOOK.',
+      '    STOP RUN.',
+      '    COPY PARAS.',
+    ]));
+    expect(noUndefinedParagraphRule.check(unit)).toHaveLength(0);
+  });
+});
+
+describe('no-duplicate-paragraph-name rule', () => {
+  test('reports a paragraph defined twice', () => {
+    const unit = parseSource(program([
+      ...IDENT,
+      'PROCEDURE DIVISION.',
+      'MAIN-PARA.',
+      '    PERFORM WORK-PARA.',
+      '    STOP RUN.',
+      'WORK-PARA.',
+      '    CONTINUE.',
+      'work-para.',
+      '    CONTINUE.',
+    ]));
+    const diags = noDuplicateParagraphNameRule.check(unit);
+    expect(diags).toHaveLength(1);
+    expect(diags[0].ruleId).toBe('no-duplicate-paragraph-name');
+    expect(diags[0].message).toContain('paragraph');
+  });
+
+  test('reports a section defined twice', () => {
+    const unit = parseSource(program([
+      ...IDENT,
+      'PROCEDURE DIVISION.',
+      'A-SECTION SECTION.',
+      'A-PARA.',
+      '    STOP RUN.',
+      'A-SECTION SECTION.',
+      'B-PARA.',
+      '    CONTINUE.',
+    ]));
+    const diags = noDuplicateParagraphNameRule.check(unit);
+    expect(diags).toHaveLength(1);
+    expect(diags[0].message).toContain('section');
+  });
+
+  test('the same paragraph name in different sections is allowed', () => {
+    const unit = parseSource(program([
+      ...IDENT,
+      'PROCEDURE DIVISION.',
+      'A-SECTION SECTION.',
+      'COMMON-PARA.',
+      '    STOP RUN.',
+      'B-SECTION SECTION.',
+      'COMMON-PARA.',
+      '    CONTINUE.',
+    ]));
+    expect(noDuplicateParagraphNameRule.check(unit)).toHaveLength(0);
+  });
+});
+
+describe('no-unused-paragraph rule', () => {
+  test('reports a paragraph that follows STOP RUN and is never performed', () => {
+    const unit = parseSource(program([
+      ...IDENT,
+      'PROCEDURE DIVISION.',
+      'MAIN-PARA.',
+      '    STOP RUN.',
+      'DEAD-PARA.',
+      '    CONTINUE.',
+    ]));
+    const diags = noUnusedParagraphRule.check(unit);
+    expect(diags).toHaveLength(1);
+    expect(diags[0].ruleId).toBe('no-unused-paragraph');
+    expect(diags[0].message).toContain('DEAD-PARA');
+  });
+
+  test('a paragraph reached by falling through is not reported', () => {
+    const unit = parseSource(program([
+      ...IDENT,
+      'PROCEDURE DIVISION.',
+      'MAIN-PARA.',
+      '    CONTINUE.',
+      'NEXT-PARA.',
+      '    STOP RUN.',
+    ]));
+    expect(noUnusedParagraphRule.check(unit)).toHaveLength(0);
+  });
+
+  test('paragraphs named by PERFORM, GO TO and PERFORM THRU are not reported', () => {
+    const unit = parseSource(program([
+      ...IDENT,
+      'PROCEDURE DIVISION.',
+      'MAIN-PARA.',
+      '    PERFORM FIRST-PARA THRU THIRD-PARA.',
+      '    GO TO LAST-PARA.',
+      'FIRST-PARA.',
+      '    STOP RUN.',
+      'SECOND-PARA.',
+      '    STOP RUN.',
+      'THIRD-PARA.',
+      '    STOP RUN.',
+      'LAST-PARA.',
+      '    STOP RUN.',
+    ]));
+    expect(noUnusedParagraphRule.check(unit)).toHaveLength(0);
+  });
+
+  test('reports an unreachable section once, not its paragraphs', () => {
+    const unit = parseSource(program([
+      ...IDENT,
+      'PROCEDURE DIVISION.',
+      'MAIN-SECTION SECTION.',
+      'MAIN-PARA.',
+      '    STOP RUN.',
+      'DEAD-SECTION SECTION.',
+      'DEAD-PARA.',
+      '    CONTINUE.',
+      'DEAD-PARA-2.',
+      '    CONTINUE.',
+    ]));
+    const diags = noUnusedParagraphRule.check(unit);
+    expect(diags).toHaveLength(1);
+    expect(diags[0].message).toContain('Section "DEAD-SECTION"');
+  });
+
+  test('a WHENEVER ... GO TO inside EXEC SQL counts as a jump', () => {
+    const unit = parseSource(program([
+      ...IDENT,
+      'PROCEDURE DIVISION.',
+      'MAIN-PARA.',
+      '    EXEC SQL WHENEVER SQLERROR GO TO SQL-ERROR END-EXEC.',
+      '    STOP RUN.',
+      'SQL-ERROR.',
+      '    STOP RUN.',
+    ]));
+    expect(noUnusedParagraphRule.check(unit)).toHaveLength(0);
+  });
+
+  test('declarative sections are skipped', () => {
+    const unit = parseSource(program([
+      ...IDENT,
+      'PROCEDURE DIVISION.',
+      'DECLARATIVES.',
+      'ERR-SECTION SECTION.',
+      '    USE AFTER STANDARD ERROR PROCEDURE ON INFILE.',
+      'ERR-PARA.',
+      '    CONTINUE.',
+      'END DECLARATIVES.',
+      'MAIN-SECTION SECTION.',
+      'MAIN-PARA.',
+      '    STOP RUN.',
+    ]));
+    expect(noUnusedParagraphRule.check(unit)).toHaveLength(0);
+  });
+});
+
+describe('no-call-without-on-exception rule', () => {
+  const build = (call: string[]) => program([
+    ...IDENT,
+    'PROCEDURE DIVISION.',
+    'MAIN-PARA.',
+    ...call,
+    '    STOP RUN.',
+  ]);
+
+  test('reports a CALL without ON EXCEPTION', () => {
+    const diags = noCallWithoutOnExceptionRule.check(parseSource(build(["    CALL 'SUBPGM' USING WS-A."])));
+    expect(diags).toHaveLength(1);
+    expect(diags[0].ruleId).toBe('no-call-without-on-exception');
+  });
+
+  test('no diagnostic for ON EXCEPTION or ON OVERFLOW', () => {
+    const unit = parseSource(build([
+      "    CALL 'SUBPGM' ON EXCEPTION CONTINUE END-CALL.",
+      "    CALL 'OTHER' ON OVERFLOW CONTINUE END-CALL.",
+    ]));
+    expect(noCallWithoutOnExceptionRule.check(unit)).toHaveLength(0);
+  });
+
+  test('NOT ON EXCEPTION alone does not count', () => {
+    const unit = parseSource(build(["    CALL 'SUBPGM' NOT ON EXCEPTION CONTINUE END-CALL."]));
+    expect(noCallWithoutOnExceptionRule.check(unit)).toHaveLength(1);
+  });
+});
+
+describe('no-compute-without-on-size-error rule: other arithmetic verbs', () => {
+  const build = (stmt: string[]) => program([
+    ...IDENT,
+    'DATA DIVISION.',
+    'WORKING-STORAGE SECTION.',
+    '01 WS-A PIC 9(3) COMP.',
+    '01 WS-B PIC 9(3) COMP.',
+    'PROCEDURE DIVISION.',
+    'MAIN-PARA.',
+    ...stmt,
+    '    STOP RUN.',
+  ]);
+
+  test.each([
+    ['ADD', '    ADD WS-A TO WS-B.'],
+    ['SUBTRACT', '    SUBTRACT WS-A FROM WS-B.'],
+    ['MULTIPLY', '    MULTIPLY WS-A BY WS-B.'],
+    ['DIVIDE', '    DIVIDE WS-A INTO WS-B.'],
+  ])('reports %s without ON SIZE ERROR', (verb, text) => {
+    const diags = noComputeWithoutOnSizeErrorRule.check(parseSource(build([text])));
+    expect(diags).toHaveLength(1);
+    expect(diags[0].message).toContain(`${verb} statement`);
+  });
+
+  test('no diagnostic for ADD with ON SIZE ERROR', () => {
+    const unit = parseSource(build(['    ADD WS-A TO WS-B ON SIZE ERROR CONTINUE END-ADD.']));
+    expect(noComputeWithoutOnSizeErrorRule.check(unit)).toHaveLength(0);
+  });
+});
+
+describe('no-unreachable-code rule', () => {
+  const build = (body: string[]) => program([
+    ...IDENT,
+    'PROCEDURE DIVISION.',
+    'MAIN-PARA.',
+    ...body,
+  ]);
+
+  test('reports a statement after STOP RUN in the same paragraph', () => {
+    const diags = noUnreachableCodeRule.check(parseSource(build([
+      '    STOP RUN.',
+      "    DISPLAY 'NEVER'.",
+    ])));
+    expect(diags).toHaveLength(1);
+    expect(diags[0].ruleId).toBe('no-unreachable-code');
+  });
+
+  test('reports a statement after GO TO inside an IF branch, once', () => {
+    const diags = noUnreachableCodeRule.check(parseSource(build([
+      '    IF WS-A = 1',
+      '        GO TO MAIN-PARA',
+      '        CONTINUE',
+      '        CONTINUE',
+      '    END-IF.',
+      '    STOP RUN.',
+    ])));
+    expect(diags).toHaveLength(1);
+  });
+
+  test('no diagnostic for a conditional transfer or a computed GO TO', () => {
+    const diags = noUnreachableCodeRule.check(parseSource(build([
+      '    IF WS-A = 1',
+      '        STOP RUN',
+      '    END-IF.',
+      '    GO TO MAIN-PARA OTHER-PARA DEPENDING ON WS-A.',
+      '    CONTINUE.',
+      '    STOP RUN.',
+      'OTHER-PARA.',
+      '    CONTINUE.',
+    ])));
+    expect(diags).toHaveLength(0);
+  });
+
+  test('a paragraph after STOP RUN is not unreachable code of the first paragraph', () => {
+    const diags = noUnreachableCodeRule.check(parseSource(build([
+      '    STOP RUN.',
+      'NEXT-PARA.',
+      '    CONTINUE.',
+    ])));
+    expect(diags).toHaveLength(0);
+  });
+});
+
+describe('parse-issue rule', () => {
+  test('reports the parser issues of the unit', () => {
+    const unit = parseSource(program([
+      ...IDENT,
+      'PROCEDURE DIVISION.',
+      'MAIN-PARA.',
+      '    FROBNICATE WS-A.',
+      '    STOP RUN.',
+    ]));
+    expect(unit.parseIssues?.length).toBeGreaterThan(0);
+    const diags = parseIssueRule.check(unit);
+    expect(diags).toHaveLength(unit.parseIssues!.length);
+    expect(diags[0].ruleId).toBe('parse-issue');
+    expect(diags[0].message).toContain('FROBNICATE');
+  });
+
+  test('no diagnostic for a clean program', () => {
+    const unit = parseSource(program([
+      ...IDENT,
+      'PROCEDURE DIVISION.',
+      'MAIN-PARA.',
+      '    STOP RUN.',
+    ]));
+    expect(parseIssueRule.check(unit)).toHaveLength(0);
+  });
+});

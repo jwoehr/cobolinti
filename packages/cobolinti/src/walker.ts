@@ -17,6 +17,7 @@ import {
   ProcedureDivisionNode,
   SectionNode,
   StatementBase,
+  TokenType,
 } from './types.js';
 
 export interface WalkContext {
@@ -32,26 +33,38 @@ export interface WalkContext {
 
 export type StatementVisitor = (node: AstNode, context: WalkContext) => void;
 
-/** The statements directly nested inside a statement, in source order. */
-export function childStatements(node: AstNode): AstNode[] {
-  const out: AstNode[] = [];
+/**
+ * The statement lists directly nested inside a statement, in source order: the
+ * branches of an IF, the body of an inline PERFORM, the WHEN bodies of an
+ * EVALUATE and the bodies of conditional phrases.
+ */
+export function childStatementLists(node: AstNode): AstNode[][] {
+  const out: AstNode[][] = [];
   switch (node.type) {
     case NodeType.IfStatement: {
       const n = node as IfStatementNode;
-      out.push(...n.thenBranch, ...(n.elseBranch ?? []));
+      out.push(n.thenBranch);
+      if (n.elseBranch) out.push(n.elseBranch);
       break;
     }
-    case NodeType.PerformStatement:
-      out.push(...((node as PerformStatementNode).body ?? []));
+    case NodeType.PerformStatement: {
+      const body = (node as PerformStatementNode).body;
+      if (body) out.push(body);
       break;
+    }
     case NodeType.EvaluateStatement:
-      for (const when of (node as EvaluateStatementNode).whens ?? []) out.push(...when.body);
+      for (const when of (node as EvaluateStatementNode).whens ?? []) out.push(when.body);
       break;
     default:
       break;
   }
-  for (const handler of (node as StatementBase).handlers ?? []) out.push(...handler.body);
+  for (const handler of (node as StatementBase).handlers ?? []) out.push(handler.body);
   return out;
+}
+
+/** The statements directly nested inside a statement, in source order. */
+export function childStatements(node: AstNode): AstNode[] {
+  return childStatementLists(node).flat();
 }
 
 /** Visit statements depth-first, parents before children. */
@@ -92,4 +105,18 @@ export function walkProcedureDivision(proc: ProcedureDivisionNode, visitor: Stat
 /** Visit every statement of a compilation unit. Does nothing without a procedure division. */
 export function walkUnit(unit: CompilationUnit, visitor: StatementVisitor): void {
   if (unit.procedureDivision) walkProcedureDivision(unit.procedureDivision, visitor);
+}
+
+/**
+ * True when a COPY directive appears inside the procedure division. COPY members
+ * are not expanded, so a rule that needs the complete set of paragraph names
+ * cannot trust what it sees.
+ */
+export function hasCopyInProcedureDivision(unit: CompilationUnit): boolean {
+  const proc = unit.procedureDivision;
+  if (!proc || !unit.tokens) return false;
+  const { line, column } = proc.range.start;
+  return unit.tokens.some(t =>
+    t.type === TokenType.CopyStatement
+    && (t.range.start.line > line || (t.range.start.line === line && t.range.start.column >= column)));
 }

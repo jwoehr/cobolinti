@@ -32,6 +32,14 @@ import { noHighLevelValueAllRule } from './noHighLevelValueAll.js';
 import { noGobackInSubprogramRule } from './noGobackInSubprogram.js';
 import { noFallThroughEvaluateRule } from './noFallThroughEvaluate.js';
 import { consistentQuoteStyleRule } from './consistentQuoteStyle.js';
+import { requireFileStatusRule } from './requireFileStatus.js';
+import { noIoWithoutHandlerRule } from './noIoWithoutHandler.js';
+import { noUndefinedParagraphRule } from './noUndefinedParagraph.js';
+import { noUnusedParagraphRule } from './noUnusedParagraph.js';
+import { noDuplicateParagraphNameRule } from './noDuplicateParagraphName.js';
+import { noCallWithoutOnExceptionRule } from './noCallWithoutOnException.js';
+import { noUnreachableCodeRule } from './noUnreachableCode.js';
+import { parseIssueRule } from './parseIssue.js';
 
 /** All built-in lint rules. */
 export const ALL_RULES: LintRule[] = [
@@ -64,6 +72,14 @@ export const ALL_RULES: LintRule[] = [
   noGobackInSubprogramRule,
   noFallThroughEvaluateRule,
   consistentQuoteStyleRule,
+  requireFileStatusRule,
+  noIoWithoutHandlerRule,
+  noUndefinedParagraphRule,
+  noUnusedParagraphRule,
+  noDuplicateParagraphNameRule,
+  noCallWithoutOnExceptionRule,
+  noUnreachableCodeRule,
+  parseIssueRule,
 ];
 
 /** Map of rule id → rule, for fast lookup. */
@@ -101,4 +117,12 @@ export {
   noGobackInSubprogramRule,
   noFallThroughEvaluateRule,
   consistentQuoteStyleRule,
+  requireFileStatusRule,
+  noIoWithoutHandlerRule,
+  noUndefinedParagraphRule,
+  noUnusedParagraphRule,
+  noDuplicateParagraphNameRule,
+  noCallWithoutOnExceptionRule,
+  noUnreachableCodeRule,
+  parseIssueRule,
 };

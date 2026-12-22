@@ -66,37 +66,45 @@ The project is usable as:
 
 ## Features
 
-| Rule                               | Severity | Description                                                                                                              |
-| ---------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `no-alter`                         | warning  | Flags the obsolete `ALTER` statement                                                                                     |
-| `no-examine`                       | warning  | Flags the obsolete `EXAMINE` verb (use `INSPECT` instead)                                                                |
-| `no-level-77`                      | info     | Flags level-77 data items; use level-01 elementary items instead                                                         |
-| `no-unqualified-goto`              | warning  | Flags bare `GO TO` without `DEPENDING ON`                                                                                |
-| `no-unused-working-storage`        | info     | Reports unreferenced `WORKING-STORAGE` items                                                                             |
-| `paragraph-too-long`               | info     | Reports paragraphs exceeding 50 statements (configurable via `options.max`)                                              |
-| `require-stop-run`                 | warning  | Checks that the procedure division contains at least one `STOP RUN` or `GOBACK`                                          |
-| `sql-missing-sqlca`                | warning  | Checks that programs using `EXEC SQL` declare `SQLCA`                                                                    |
-| `dynamic-call-literal`             | info     | Flags `CALL identifier` (dynamic binding); prefer `CALL 'LITERAL'` on IBM i                                              |
-| `no-perform-thru`                  | warning  | Flags `PERFORM para THRU para` range coupling; prefer explicit PERFORM by name                                           |
-| `no-move-corresponding`            | info     | Flags `MOVE/ADD/SUBTRACT CORRESPONDING`; fragile implicit field matching                                                 |
-| `require-program-id`               | warning  | Checks that an explicit `PROGRAM-ID` paragraph is present                                                                |
-| `no-next-sentence`                 | warning  | Flags the obsolete `NEXT SENTENCE` statement; use `CONTINUE`                                                             |
-| `no-open-without-close`            | warning  | Checks that every `OPEN`ed file has a corresponding `CLOSE`                                                              |
-| `no-pic-without-usage`             | info     | Flags numeric `PIC 9…` items without an explicit `USAGE` clause (defaults to slow DISPLAY on IBM i)                      |
-| `sql-select-star`                  | warning  | Flags `SELECT *` in embedded SQL; explicit column lists are safer and schema-change resilient                            |
-| `sql-missing-whenever`             | info     | Checks that programs with executable SQL have `WHENEVER SQLERROR` and `WHENEVER NOT FOUND` directives                    |
-| `no-redefines-on-01`               | info     | Flags level-01 `REDEFINES` clauses; top-level storage aliasing is a common source of bugs                                |
-| `no-occurs-without-indexed-by`     | info     | Flags `OCCURS` tables without `INDEXED BY`; INDEX access is faster than subscripting on IBM i                            |
-| `require-author`                   | hint     | Encourages an `AUTHOR` paragraph in the `IDENTIFICATION DIVISION` for maintainability                                    |
-| `no-global-data`                   | warning  | Flags `GLOBAL` data items; implicit shared state between nested programs is hard to reason about                         |
-| `no-string-unstring`               | info     | Flags `STRING`/`UNSTRING` statements; reference modification or `INSPECT` is usually clearer                             |
-| `no-compute-without-on-size-error` | warning  | Flags `COMPUTE` without `ON SIZE ERROR`; numeric overflow is silently truncated without it                               |
-| `no-abbreviated-conditions`        | warning  | Flags abbreviated relational conditions (e.g. `IF X = 1 OR 2`); write the full condition in each branch                  |
-| `no-short-paragraph-name`          | info     | Flags paragraph names shorter than 3 characters (configurable via `options.min`); use descriptive names                  |
-| `no-high-level-value-all`          | warning  | Flags `VALUE ALL` on multi-byte or group items; EBCDIC byte-fill is code-page dependent on IBM i                         |
-| `no-goback-in-subprogram`          | warning  | Flags `STOP RUN` in subprograms (`PROCEDURE DIVISION USING`); use `GOBACK` to return without ending the activation group |
-| `no-fall-through-evaluate`         | warning  | Flags `EVALUATE` blocks without `WHEN OTHER`; unmatched values fall through silently                                     |
-| `consistent-quote-style`           | warning  | When `PROCESS APOS` or `PROCESS QUOTE` is declared, flags string literals that use the wrong delimiter                   |
+| Rule                               | Severity | Description                                                                                                                 |
+| ---------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `no-alter`                         | warning  | Flags the obsolete `ALTER` statement                                                                                        |
+| `no-examine`                       | warning  | Flags the obsolete `EXAMINE` verb (use `INSPECT` instead)                                                                   |
+| `no-level-77`                      | info     | Flags level-77 data items; use level-01 elementary items instead                                                            |
+| `no-unqualified-goto`              | warning  | Flags bare `GO TO` without `DEPENDING ON`                                                                                   |
+| `no-unused-working-storage`        | info     | Reports unreferenced `WORKING-STORAGE` items                                                                                |
+| `paragraph-too-long`               | info     | Reports paragraphs exceeding 50 statements (configurable via `options.max`)                                                 |
+| `require-stop-run`                 | warning  | Checks that the procedure division contains at least one `STOP RUN` or `GOBACK`                                             |
+| `sql-missing-sqlca`                | warning  | Checks that programs using `EXEC SQL` declare `SQLCA`                                                                       |
+| `dynamic-call-literal`             | info     | Flags `CALL identifier` (dynamic binding); prefer `CALL 'LITERAL'` on IBM i                                                 |
+| `no-perform-thru`                  | warning  | Flags `PERFORM para THRU para` range coupling; prefer explicit PERFORM by name                                              |
+| `no-move-corresponding`            | info     | Flags `MOVE/ADD/SUBTRACT CORRESPONDING`; fragile implicit field matching                                                    |
+| `require-program-id`               | warning  | Checks that an explicit `PROGRAM-ID` paragraph is present                                                                   |
+| `no-next-sentence`                 | warning  | Flags the obsolete `NEXT SENTENCE` statement; use `CONTINUE`                                                                |
+| `no-open-without-close`            | warning  | Checks that every `OPEN`ed file has a corresponding `CLOSE`                                                                 |
+| `no-pic-without-usage`             | info     | Flags numeric `PIC 9…` items without an explicit `USAGE` clause (defaults to slow DISPLAY on IBM i)                         |
+| `sql-select-star`                  | warning  | Flags `SELECT *` in embedded SQL; explicit column lists are safer and schema-change resilient                               |
+| `sql-missing-whenever`             | info     | Checks that programs with executable SQL have `WHENEVER SQLERROR` and `WHENEVER NOT FOUND` directives                       |
+| `no-redefines-on-01`               | info     | Flags level-01 `REDEFINES` clauses; top-level storage aliasing is a common source of bugs                                   |
+| `no-occurs-without-indexed-by`     | info     | Flags `OCCURS` tables without `INDEXED BY`; INDEX access is faster than subscripting on IBM i                               |
+| `require-author`                   | hint     | Encourages an `AUTHOR` paragraph in the `IDENTIFICATION DIVISION` for maintainability                                       |
+| `no-global-data`                   | warning  | Flags `GLOBAL` data items; implicit shared state between nested programs is hard to reason about                            |
+| `no-string-unstring`               | info     | Flags `STRING`/`UNSTRING` statements; reference modification or `INSPECT` is usually clearer                                |
+| `no-compute-without-on-size-error` | warning  | Flags `COMPUTE`, `ADD`, `SUBTRACT`, `MULTIPLY` and `DIVIDE` without `ON SIZE ERROR`; numeric overflow is silently truncated |
+| `no-abbreviated-conditions`        | warning  | Flags abbreviated relational conditions (e.g. `IF X = 1 OR 2`); write the full condition in each branch                     |
+| `no-short-paragraph-name`          | info     | Flags paragraph names shorter than 3 characters (configurable via `options.min`); use descriptive names                     |
+| `no-high-level-value-all`          | warning  | Flags `VALUE ALL` on multi-byte or group items; EBCDIC byte-fill is code-page dependent on IBM i                            |
+| `no-goback-in-subprogram`          | warning  | Flags `STOP RUN` in subprograms (`PROCEDURE DIVISION USING`); use `GOBACK` to return without ending the activation group    |
+| `no-fall-through-evaluate`         | warning  | Flags `EVALUATE` blocks without `WHEN OTHER`; unmatched values fall through silently                                        |
+| `consistent-quote-style`           | warning  | When `PROCESS APOS` or `PROCESS QUOTE` is declared, flags string literals that use the wrong delimiter                      |
+| `require-file-status`              | warning  | Flags a `SELECT` entry without a `FILE STATUS` clause                                                                       |
+| `no-io-without-handler`            | warning  | Flags `READ`, `WRITE`, `REWRITE`, `DELETE` and `START` with no `AT END` / `INVALID KEY` phrase and no `FILE STATUS`         |
+| `no-undefined-paragraph`           | error    | Flags `PERFORM` and `GO TO` targets that are not defined as a paragraph or section                                          |
+| `no-unused-paragraph`              | info     | Flags paragraphs and sections that nothing performs, jumps to or falls through into                                         |
+| `no-duplicate-paragraph-name`      | error    | Flags a paragraph or section name reused in the same scope                                                                  |
+| `no-call-without-on-exception`     | warning  | Flags `CALL` without `ON EXCEPTION` or `ON OVERFLOW`                                                                        |
+| `no-unreachable-code`              | warning  | Flags statements after `STOP RUN`, `GOBACK` or an unconditional `GO TO` in the same statement list                          |
+| `parse-issue`                      | info     | Reports source the parser could not understand; other rules may miss problems around it                                     |
 
 ## Installation
 
@@ -506,7 +514,7 @@ The parser is a recursive-descent parser. It builds sentences and nested
 statements (`IF`/`ELSE`, inline `PERFORM`, `EVALUATE` `WHEN` bodies and
 conditional phrases such as `AT END` and `ON SIZE ERROR`), parses conditions
 into a tree, and records constructs it cannot parse in `unit.parseIssues`. The
-linter does not report these issues yet.
+`parse-issue` rule reports them.
 
 Rules visit statements through the walker in `src/walker.ts` (`walkUnit`,
 `collectParagraphs`) instead of iterating `paragraph.statements`, so a construct
@@ -562,6 +570,17 @@ Two checks guard the parser:
 - [x] `no-fall-through-evaluate` rule — flag EVALUATE without WHEN OTHER
 - [x] `consistent-quote-style` rule — flag string literals that contradict a
       declared `PROCESS APOS` / `PROCESS QUOTE` option
+- [x] `require-file-status` rule — flag `SELECT` without `FILE STATUS`
+- [x] `no-io-without-handler` rule — flag file I/O with no `AT END` /
+      `INVALID KEY` and no `FILE STATUS`
+- [x] `no-undefined-paragraph` rule — flag `PERFORM` / `GO TO` of an undefined
+      name
+- [x] `no-unused-paragraph` rule — flag paragraphs that nothing reaches
+- [x] `no-duplicate-paragraph-name` rule — flag a name reused in the same scope
+- [x] `no-call-without-on-exception` rule — flag `CALL` without `ON EXCEPTION`
+- [x] `no-unreachable-code` rule — flag statements after `STOP RUN`, `GOBACK` or
+      `GO TO`
+- [x] `parse-issue` rule — report parser recovery points
 - [ ] `>>DEFINE` / conditional compilation handling
 
 ## License

@@ -100,26 +100,33 @@ that ends the current statement list.
 
 ## AST fields read by the rules
 
-| Rule                               | Fields read                                                                                                                 |
-| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `no-alter`                         | `AlterStatement` nodes                                                                                                      |
-| `no-examine`                       | `ExamineStatement` nodes                                                                                                    |
-| `no-next-sentence`                 | `GenericStatement` with `verb` `NEXT`                                                                                       |
-| `no-string-unstring`               | `GenericStatement` with `verb` `STRING` or `UNSTRING`                                                                       |
-| `no-move-corresponding`            | `GenericStatement.hasCorresponding`, `verb`                                                                                 |
-| `no-compute-without-on-size-error` | `GenericStatement.handlers`                                                                                                 |
-| `no-abbreviated-conditions`        | `IfStatement.condition`                                                                                                     |
-| `no-fall-through-evaluate`         | `EvaluateStatement.hasWhenOther`                                                                                            |
-| `no-unqualified-goto`              | `GoToStatement.targets`, `hasDepending`                                                                                     |
-| `no-perform-thru`                  | `PerformStatement.hasThru`                                                                                                  |
-| `dynamic-call-literal`             | `CallStatement.isStatic`, `target`                                                                                          |
-| `no-goback-in-subprogram`          | `StopRunStatement`, `ProcedureDivision.hasUsingPhrase`                                                                      |
-| `require-stop-run`                 | `StopRunStatement`, `GobackStatement`                                                                                       |
-| `no-open-without-close`            | `OpenStatement.fileNames`, `CloseStatement.fileNames`                                                                       |
-| `paragraph-too-long`               | `Paragraph.statements` length                                                                                               |
-| `sql-select-star`, `sql-missing-*` | `ExecSqlStatement.body`                                                                                                     |
-| `no-unused-working-storage`        | `DataItem.referenced`                                                                                                       |
-| Data division rules                | `DataItem` fields: `level`, `picClause`, `usageClause`, `valueClause`, `redefines`, `hasOccurs`, `hasIndexedBy`, `isGlobal` |
+| Rule                                            | Fields read                                                                                                                 |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `no-alter`                                      | `AlterStatement` nodes                                                                                                      |
+| `no-examine`                                    | `ExamineStatement` nodes                                                                                                    |
+| `no-next-sentence`                              | `GenericStatement` with `verb` `NEXT`                                                                                       |
+| `no-string-unstring`                            | `GenericStatement` with `verb` `STRING` or `UNSTRING`                                                                       |
+| `no-move-corresponding`                         | `GenericStatement.hasCorresponding`, `verb`                                                                                 |
+| `no-compute-without-on-size-error`              | `GenericStatement.verb`, `handlers`                                                                                         |
+| `require-file-status`                           | `FileControlEntry.fileStatus`                                                                                               |
+| `no-io-without-handler`                         | `GenericStatement.verb`, `operands`, `handlers`; `FileControlEntry.fileStatus`; FD and `fileSection` order                  |
+| `no-undefined-paragraph`, `no-unused-paragraph` | `PerformStatement.target`, `thruTarget`; `GoToStatement.targets`; paragraph and section names; `operands`                   |
+| `no-duplicate-paragraph-name`                   | `Paragraph.name`, `Section.name`                                                                                            |
+| `no-call-without-on-exception`                  | `CallStatement.handlers`                                                                                                    |
+| `no-unreachable-code`                           | `StopRunStatement`, `GobackStatement`, `GoToStatement`; nested statement lists                                              |
+| `parse-issue`                                   | `CompilationUnit.parseIssues`                                                                                               |
+| `no-abbreviated-conditions`                     | `IfStatement.condition`                                                                                                     |
+| `no-fall-through-evaluate`                      | `EvaluateStatement.hasWhenOther`                                                                                            |
+| `no-unqualified-goto`                           | `GoToStatement.targets`, `hasDepending`                                                                                     |
+| `no-perform-thru`                               | `PerformStatement.hasThru`                                                                                                  |
+| `dynamic-call-literal`                          | `CallStatement.isStatic`, `target`                                                                                          |
+| `no-goback-in-subprogram`                       | `StopRunStatement`, `ProcedureDivision.hasUsingPhrase`                                                                      |
+| `require-stop-run`                              | `StopRunStatement`, `GobackStatement`                                                                                       |
+| `no-open-without-close`                         | `OpenStatement.fileNames`, `CloseStatement.fileNames`                                                                       |
+| `paragraph-too-long`                            | `Paragraph.statements` length                                                                                               |
+| `sql-select-star`, `sql-missing-*`              | `ExecSqlStatement.body`                                                                                                     |
+| `no-unused-working-storage`                     | `DataItem.referenced`                                                                                                       |
+| Data division rules                             | `DataItem` fields: `level`, `picClause`, `usageClause`, `valueClause`, `redefines`, `hasOccurs`, `hasIndexedBy`, `isGlobal` |
 
 ## IBM i differences recorded
 
