@@ -1,0 +1,44 @@
+COBOL-PARSER-CHECKLIST.md
+  h_00d79582c3c048 103-129
+README.md
+  h_00d79582c3c048 69-107,517,573-583
+packages/cobolinti/src/rules/index.ts
+  h_00d79582c3c048 35-42,75-82,120-127
+packages/cobolinti/src/rules/noCallWithoutOnException.ts
+  h_00d79582c3c048 1-39
+packages/cobolinti/src/rules/noComputeWithoutOnSizeError.ts
+  h_00d79582c3c048 4-5,15-18,24-25,27-29,36,43
+packages/cobolinti/src/rules/noDuplicateParagraphName.ts
+  h_00d79582c3c048 1-52
+packages/cobolinti/src/rules/noIoWithoutHandler.ts
+  h_00d79582c3c048 1-94
+packages/cobolinti/src/rules/noUndefinedParagraph.ts
+  h_00d79582c3c048 1-37
+packages/cobolinti/src/rules/noUnreachableCode.ts
+  h_00d79582c3c048 1-59
+packages/cobolinti/src/rules/noUnusedParagraph.ts
+  h_00d79582c3c048 1-138
+packages/cobolinti/src/rules/parseIssue.ts
+  h_00d79582c3c048 1-25
+packages/cobolinti/src/rules/procedureTargets.ts
+  h_00d79582c3c048 1-51
+packages/cobolinti/src/rules/requireFileStatus.ts
+  h_00d79582c3c048 1-33
+packages/cobolinti/src/walker.ts
+  h_00d79582c3c048 20,36-42,46-47,50-52,54,56,61,65-69,109-122
+packages/cobolinti/tests/corpus/allowlist.json
+  h_00d79582c3c048 3,6-15,23-35
+packages/cobolinti/tests/rules.test.ts
+  h_00d79582c3c048 2060-2534
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "82c1c22edcfee332ced9df23946b20b56bc91055",
+  "prompts": {},
+  "humans": {
+    "h_00d79582c3c048": {
+      "author": "Jack Woehr <jwoehr@softwoehr.com>"
+    }
+  }
+}
