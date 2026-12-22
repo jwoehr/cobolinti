@@ -1,0 +1,106 @@
+.github/workflows/ci.yml
+  h_00d79582c3c048 1-34
+COBOL-PARSER-CHECKLIST.md
+  h_00d79582c3c048 1-133
+README.md
+  h_00d79582c3c048 313-321,334-335,338,503-524
+packages/cobolinti/src/index.ts
+  h_00d79582c3c048 31-48,62-65
+packages/cobolinti/src/lexer.ts
+  h_00d79582c3c048 58-68,92,131,133,150,201,208,210,217-223,307,313-319,325-336,362
+packages/cobolinti/src/parser.ts
+  h_00d79582c3c048 2,4-5,8
+packages/cobolinti/src/parser/cursor.ts
+  h_00d79582c3c048 1-236
+packages/cobolinti/src/parser/data.ts
+  h_00d79582c3c048 1-287
+packages/cobolinti/src/parser/environment.ts
+  h_00d79582c3c048 1-145
+packages/cobolinti/src/parser/expressions.ts
+  h_00d79582c3c048 1-528
+packages/cobolinti/src/parser/index.ts
+  h_00d79582c3c048 1-167
+packages/cobolinti/src/parser/procedure.ts
+  h_00d79582c3c048 1-826
+packages/cobolinti/src/parser/words.ts
+  h_00d79582c3c048 1-78
+packages/cobolinti/src/rules/dynamicCallLiteral.ts
+  h_00d79582c3c048 25-36,50-51
+packages/cobolinti/src/rules/noAbbreviatedConditions.ts
+  h_00d79582c3c048 21-23,27,29,31,35,37-48,52-61,72
+packages/cobolinti/src/rules/noAlter.ts
+  h_00d79582c3c048 15-24,37-38
+packages/cobolinti/src/rules/noComputeWithoutOnSizeError.ts
+  h_00d79582c3c048 20-21,23-33,43
+packages/cobolinti/src/rules/noExamine.ts
+  h_00d79582c3c048 20-29,42-43
+packages/cobolinti/src/rules/noFallThroughEvaluate.ts
+  h_00d79582c3c048 34,36-46,60-61
+packages/cobolinti/src/rules/noGobackInSubprogram.ts
+  h_00d79582c3c048 24-25,37-46
+packages/cobolinti/src/rules/noMoveCorresponding.ts
+  h_00d79582c3c048 63,70-80,94-95
+packages/cobolinti/src/rules/noNextSentence.ts
+  h_00d79582c3c048 15-16,27-38,52-53
+packages/cobolinti/src/rules/noOpenWithoutClose.ts
+  h_00d79582c3c048 21-22,29,43-51
+packages/cobolinti/src/rules/noPerformThru.ts
+  h_00d79582c3c048 24-35,49-50
+packages/cobolinti/src/rules/noShortParagraphName.ts
+  h_00d79582c3c048 25,61
+packages/cobolinti/src/rules/noStringUnstring.ts
+  h_00d79582c3c048 27,29-38,52-53
+packages/cobolinti/src/rules/noUnqualifiedGoto.ts
+  h_00d79582c3c048 20-31,45-46
+packages/cobolinti/src/rules/paragraphTooLong.ts
+  h_00d79582c3c048 17,51
+packages/cobolinti/src/rules/requireStopRun.ts
+  h_00d79582c3c048 13-14,17-20,22-23,38-41
+packages/cobolinti/src/rules/sqlMissingSqlca.ts
+  h_00d79582c3c048 11-12,15-19
+packages/cobolinti/src/rules/sqlMissingWhenever.ts
+  h_00d79582c3c048 20-21,34-36
+packages/cobolinti/src/rules/sqlSelectStar.ts
+  h_00d79582c3c048 25,34-44,58-59
+packages/cobolinti/src/types.ts
+  h_00d79582c3c048 112-118,139,142-179,211-220,229-230,236-244,252-253,263-264,267-413,417,424,428,432,436-445,449-451,454-462,470-478,484-496,499,508-509,512,517,523
+packages/cobolinti/src/walker.ts
+  h_00d79582c3c048 1-95
+packages/cobolinti/tests/corpus/allowlist.json
+  h_00d79582c3c048 1-15
+packages/cobolinti/tests/corpus/baseline.json
+  h_00d79582c3c048 1-50
+packages/cobolinti/tests/corpus/fixed-alter.cbl
+  h_00d79582c3c048 1-24
+packages/cobolinti/tests/corpus/fixed-basic.cbl
+  h_00d79582c3c048 1-26
+packages/cobolinti/tests/corpus/fixed-fileio.cbl
+  h_00d79582c3c048 1-31
+packages/cobolinti/tests/corpus/fixed-sql.sqlcblle
+  h_00d79582c3c048 1-17
+packages/cobolinti/tests/corpus/fixed-subprogram.cbl
+  h_00d79582c3c048 1-20
+packages/cobolinti/tests/corpus/free-json.cbl
+  h_00d79582c3c048 1-18
+packages/cobolinti/tests/corpus/free-paragraphs.cbl
+  h_00d79582c3c048 1-18
+packages/cobolinti/tests/parser-compat.test.ts
+  h_00d79582c3c048 1-60
+packages/cobolinti/tests/parser-structure.test.ts
+  h_00d79582c3c048 1-323
+tools/cobc-compare.mjs
+  h_00d79582c3c048 1-90
+tools/snapshot-baseline.mjs
+  h_00d79582c3c048 1-29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6a64561febda8a4e86c7cc3822920880b6c709f1",
+  "prompts": {},
+  "humans": {
+    "h_00d79582c3c048": {
+      "author": "Jack Woehr <jwoehr@softwoehr.com>"
+    }
+  }
+}
