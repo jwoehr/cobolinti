@@ -1,0 +1,24 @@
+packages/cobolinti/src/parser/data.ts
+  h_00d79582c3c048 96,110-115,125
+packages/cobolinti/src/parser/index.ts
+  h_00d79582c3c048 152-168
+packages/cobolinti/src/rules/noPicWithoutUsage.ts
+  h_00d79582c3c048 28-32,34-37
+packages/cobolinti/src/rules/sqlMissingSqlca.ts
+  h_00d79582c3c048 24
+packages/cobolinti/src/types.ts
+  h_00d79582c3c048 231-232
+packages/cobolinti/tests/rules.test.ts
+  h_00d79582c3c048 297-319,527-543,1056-1087
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5db78016cb4c04a19a87e417785b99c97bff7f7d",
+  "prompts": {},
+  "humans": {
+    "h_00d79582c3c048": {
+      "author": "Jack Woehr <jwoehr@softwoehr.com>"
+    }
+  }
+}
