@@ -21,6 +21,7 @@ function hasSqlStatements(unit: CompilationUnit): boolean {
 
 function hasSqlcaDeclaration(unit: CompilationUnit): boolean {
   if (!unit.dataDivision) return false;
+  if (unit.dataDivision.sqlIncludes?.includes('SQLCA')) return true;
 
   const allItems = [
     ...unit.dataDivision.workingStorage,

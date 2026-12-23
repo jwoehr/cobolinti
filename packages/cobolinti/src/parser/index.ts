@@ -149,6 +149,23 @@ export class Parser {
       for (const item of items) {
         item.referenced = referenced.has(item.name.toUpperCase());
       }
+      // A group is in use when any item subordinate to it (or a condition-name
+      // beneath it) is referenced. Items are in declaration order, so walk
+      // backwards and propagate each referenced item up to its parent.
+      const isGroupLevel = (level: number): boolean => level >= 1 && level <= 49;
+      for (let i = items.length - 1; i >= 0; i--) {
+        if (!items[i].referenced) continue;
+        const level = items[i].level;
+        if (!isGroupLevel(level) && level !== 88) continue;
+        let childLevel = level;
+        for (let j = i - 1; j >= 0 && childLevel > 1; j--) {
+          const l = items[j].level;
+          if (isGroupLevel(l) && l < childLevel) {
+            items[j].referenced = true;
+            childLevel = l;
+          }
+        }
+      }
     };
     markItems(unit.dataDivision.workingStorage);
     markItems(unit.dataDivision.localStorage);

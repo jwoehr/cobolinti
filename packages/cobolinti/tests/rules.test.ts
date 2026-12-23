@@ -294,6 +294,29 @@ describe('no-unused-working-storage rule', () => {
     const idxDiag = diags.find(d => d.message.includes('WS-IDX'));
     expect(idxDiag).toBeUndefined();
   });
+
+  test('no diagnostic for a group whose subordinate item is referenced', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 DATA DIVISION.
+000400 WORKING-STORAGE SECTION.
+000500 01 WS-GROUP.
+000600    03 WS-INNER.
+000700       05 WS-LEAF PIC X(5).
+000800    03 WS-OTHER PIC X(5).
+000900 01 WS-UNUSED.
+001000    03 WS-UNUSED-LEAF PIC X(5).
+001100 PROCEDURE DIVISION.
+001200 MAIN-PARA.
+001300     MOVE 'A' TO WS-LEAF.
+001400     STOP RUN.
+`;
+    const unit = parseSource(source);
+    const diags = noUnusedWorkingStorageRule.check(unit);
+    expect(diags).toHaveLength(1);
+    expect(diags[0].message).toContain('WS-UNUSED');
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -501,6 +524,23 @@ describe('sql-missing-sqlca rule', () => {
 000700 MAIN-PARA.
 000800     EXEC SQL SELECT 1 FROM SYSIBM.SYSDUMMY1 END-EXEC.
 000900     STOP RUN.
+`;
+    const unit = parseSource(source);
+    expect(sqlMissingSqlcaRule.check(unit)).toHaveLength(0);
+  });
+
+  test('no diagnostic when EXEC SQL INCLUDE SQLCA is used', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 DATA DIVISION.
+000400 WORKING-STORAGE SECTION.
+000500     EXEC SQL INCLUDE SQLCA END-EXEC.
+000600 01 WS-X PIC X(4).
+000700 PROCEDURE DIVISION.
+000800 MAIN-PARA.
+000900     EXEC SQL SELECT 1 FROM SYSIBM.SYSDUMMY1 END-EXEC.
+001000     STOP RUN.
 `;
     const unit = parseSource(source);
     expect(sqlMissingSqlcaRule.check(unit)).toHaveLength(0);
@@ -1011,6 +1051,38 @@ describe('no-pic-without-usage rule', () => {
 `;
     const unit = parseSource(source);
     expect(noPicWithoutUsageRule.check(unit)).toHaveLength(0);
+  });
+
+  test('no diagnostic for numeric-edited PIC (ZZ9, 9(3).99, $ZZ,ZZ9.99-)', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 DATA DIVISION.
+000400 WORKING-STORAGE SECTION.
+000500 01 WS-EDIT1 PIC ZZ9.
+000600 01 WS-EDIT2 PIC 9(3).99.
+000700 01 WS-EDIT3 PIC $ZZ,ZZ9.99-.
+000800 PROCEDURE DIVISION.
+000900 MAIN-PARA.
+001000     STOP RUN.
+`;
+    const unit = parseSource(source);
+    expect(noPicWithoutUsageRule.check(unit)).toHaveLength(0);
+  });
+
+  test('still reports PIC 9(10) (repeat count is not 0 insertion)', () => {
+    const source = `\
+000100 IDENTIFICATION DIVISION.
+000200 PROGRAM-ID. TST.
+000300 DATA DIVISION.
+000400 WORKING-STORAGE SECTION.
+000500 01 WS-BIG PIC 9(10).
+000600 PROCEDURE DIVISION.
+000700 MAIN-PARA.
+000800     STOP RUN.
+`;
+    const unit = parseSource(source);
+    expect(noPicWithoutUsageRule.check(unit)).toHaveLength(1);
   });
 
   test('reports signed numeric PIC S9 without USAGE clause', () => {

@@ -24,7 +24,6 @@
   "fixed-sql.sqlcblle": [
     "no-unused-working-storage|5:7|Working-storage item \"WS-NAME\" (level 1) is not referenced in the procedure division.",
     "require-author|1:7|No AUTHOR paragraph found in IDENTIFICATION DIVISION. Adding an AUTHOR entry documents ownership and aids future maintainers.",
-    "sql-missing-sqlca|1:7|Program uses EXEC SQL but does not declare SQLCA, SQLCODE, or SQLSTATE in WORKING-STORAGE.",
     "sql-missing-whenever|1:7|Program contains executable EXEC SQL but no WHENEVER NOT FOUND directive. Add \"EXEC SQL WHENEVER NOT FOUND GOTO not-found-para END-EXEC\" to handle missing rows explicitly.",
     "sql-select-star|11:7|Avoid SELECT * in embedded SQL. Explicit column lists are resilient to schema changes and prevent host-variable mismatch errors."
   ],

@@ -25,11 +25,16 @@ import {
   DataItemNode,
 } from '../types.js';
 
-/** Returns true when the PIC string contains a numeric character (9, S, V, Z, +, -, etc.) */
+/**
+ * Returns true for a pure numeric PIC (9, S, V, P only). Numeric-edited
+ * pictures (Z * B 0 / , . + - $ CR DB) are excluded: they are always
+ * USAGE DISPLAY and cannot take BINARY or PACKED-DECIMAL.
+ */
 function isNumericPic(pic: string): boolean {
-  // A PIC is numeric if it contains any of: 9 S Z + - . , * CR DB (and not X or A as the primary type)
-  // Practical heuristic: contains '9' or 'S' and does not contain 'X' or 'A'
-  const upper = pic.toUpperCase();
+  // Drop repeat counts such as (10) so their digits are not read as '0' insertion,
+  // and the trailing sentence period.
+  const upper = pic.toUpperCase().replace(/\(\d+\)/g, '').replace(/\.$/, '');
+  if (/[Z*B0/,.+\-$]|CR|DB/.test(upper)) return false;
   return /9/.test(upper) && !/X/.test(upper) && !/A/.test(upper);
 }
 

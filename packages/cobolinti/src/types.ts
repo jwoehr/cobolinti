@@ -228,6 +228,8 @@ export interface DataDivisionNode extends AstNode {
   linkage: DataItemNode[];
   /** FD and SD entries of the FILE SECTION. */
   fileDescriptions?: FileDescriptionNode[];
+  /** Names (upper-case) from EXEC SQL INCLUDE name END-EXEC in the DATA DIVISION, e.g. SQLCA. */
+  sqlIncludes?: string[];
 }
 
 export interface ParagraphNode extends AstNode {

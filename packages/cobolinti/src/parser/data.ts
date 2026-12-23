@@ -93,7 +93,7 @@ export class DataParser {
         continue;
       }
       if (c.peek().type === TokenType.ExecSql || c.peek().type === TokenType.ExecCics) {
-        c.consumeExecBlock();
+        this.recordSqlInclude(node, c.consumeExecBlock().text);
         c.acceptFullStop();
         continue;
       }
@@ -107,6 +107,12 @@ export class DataParser {
     return node;
   }
 
+  /** Remember the name of an EXEC SQL INCLUDE directive (e.g. SQLCA). */
+  private recordSqlInclude(division: DataDivisionNode, text: string): void {
+    const m = /^EXEC\s+SQL\s+INCLUDE\s+([\w-]+)/i.exec(text.trim());
+    if (m) (division.sqlIncludes ??= []).push(m[1].toUpperCase());
+  }
+
   private parseSection(name: string, division: DataDivisionNode): DataItemNode[] {
     const c = this.c;
     const items: DataItemNode[] = [];
@@ -116,7 +122,7 @@ export class DataParser {
       const t = c.peek();
 
       if (t.type === TokenType.ExecSql || t.type === TokenType.ExecCics) {
-        c.consumeExecBlock();
+        this.recordSqlInclude(division, c.consumeExecBlock().text);
         c.acceptFullStop();
         continue;
       }
