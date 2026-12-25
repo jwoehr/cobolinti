@@ -15,7 +15,8 @@
  * This rule flags STOP RUN in programs that have a PROCEDURE DIVISION USING
  * phrase, since those programs are almost certainly subprograms where GOBACK
  * is the correct termination statement. STOP RUN in a subprogram ends the
- * entire activation group, which is usually not what is intended.
+ * entire activation group, which is usually not what is intended. EXIT PROGRAM
+ * is the other way to return to the caller and is not flagged.
  *
  * Detection: if procedureDivision.hasUsingPhrase is true and any STOP RUN
  * statement appears in the program, emit a warning.
@@ -26,7 +27,7 @@ import { walkUnit } from '../walker.js';
 
 export const noGobackInSubprogramRule: LintRule = {
   id: 'no-goback-in-subprogram',
-  description: 'Flag STOP RUN in a subprogram (PROCEDURE DIVISION USING); use GOBACK to return to the caller without ending the activation group.',
+  description: 'Flag STOP RUN in a subprogram (PROCEDURE DIVISION USING); use GOBACK or EXIT PROGRAM to return to the caller without ending the activation group.',
   defaultSeverity: 'warning',
 
   check(unit: CompilationUnit): Diagnostic[] {
@@ -40,7 +41,7 @@ export const noGobackInSubprogramRule: LintRule = {
         ruleId: this.id,
         severity: this.defaultSeverity,
         message:
-          'STOP RUN in a subprogram (PROCEDURE DIVISION USING) ends the entire activation group. Use GOBACK to return control to the caller instead.',
+          'STOP RUN in a subprogram (PROCEDURE DIVISION USING) ends the entire activation group. Use GOBACK or EXIT PROGRAM to return control to the caller instead.',
         range: stmt.range,
       });
     });

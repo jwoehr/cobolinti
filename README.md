@@ -94,7 +94,7 @@ The project is usable as:
 | `no-abbreviated-conditions`        | warning  | Flags abbreviated relational conditions (e.g. `IF X = 1 OR 2`); write the full condition in each branch                     |
 | `no-short-paragraph-name`          | info     | Flags paragraph names shorter than 3 characters (configurable via `options.min`); use descriptive names                     |
 | `no-high-level-value-all`          | warning  | Flags `VALUE ALL` on multi-byte or group items; EBCDIC byte-fill is code-page dependent on IBM i                            |
-| `no-goback-in-subprogram`          | warning  | Flags `STOP RUN` in subprograms (`PROCEDURE DIVISION USING`); use `GOBACK` to return without ending the activation group    |
+| `no-goback-in-subprogram`          | warning  | Flags `STOP RUN` in subprograms (`PROCEDURE DIVISION USING`); use `GOBACK` or `EXIT PROGRAM` to return without ending the activation group |
 | `no-fall-through-evaluate`         | warning  | Flags `EVALUATE` blocks without `WHEN OTHER`; unmatched values fall through silently                                        |
 | `consistent-quote-style`           | warning  | When `PROCESS APOS` or `PROCESS QUOTE` is declared, flags string literals that use the wrong delimiter                      |
 | `require-file-status`              | warning  | Flags a `SELECT` entry without a `FILE STATUS` clause                                                                       |

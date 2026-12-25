@@ -29,7 +29,7 @@
   ],
   "fixed-subprogram.cbl": [
     "dynamic-call-literal|12:11|CALL with dynamic target \"WS-PROG\" prevents static binding. Prefer CALL 'LITERAL-NAME' for static resolution on IBM i.",
-    "no-goback-in-subprogram|20:11|STOP RUN in a subprogram (PROCEDURE DIVISION USING) ends the entire activation group. Use GOBACK to return control to the caller instead.",
+    "no-goback-in-subprogram|20:11|STOP RUN in a subprogram (PROCEDURE DIVISION USING) ends the entire activation group. Use GOBACK or EXIT PROGRAM to return control to the caller instead.",
     "no-string-unstring|14:11|STRING statement detected. Consider reference modification (DATA(start:length)) or INSPECT instead — STRING/UNSTRING are error-prone and hard to review.",
     "no-string-unstring|18:11|UNSTRING statement detected. Consider reference modification (DATA(start:length)) or INSPECT instead — STRING/UNSTRING are error-prone and hard to review.",
     "require-author|1:7|No AUTHOR paragraph found in IDENTIFICATION DIVISION. Adding an AUTHOR entry documents ownership and aids future maintainers."
