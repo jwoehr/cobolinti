@@ -111,6 +111,7 @@ The project is usable as:
 | `no-search-without-at-end`         | warning  | Flags `SEARCH` and `SEARCH ALL` without `AT END`; a failed search falls through silently                                    |
 | `no-qcmdexc-dynamic`               | warning  | Flags `CALL 'QCMDEXC'` / `CALL 'SYSTEM'` whose command string is held in a variable                                         |
 | `no-io-on-unopened-file`           | warning  | Flags `READ`, `WRITE`, `REWRITE`, `DELETE`, `START` and `CLOSE` on a file that no `OPEN` statement names                    |
+| `require-scope-terminators`        | warning  | Flags `IF`, `EVALUATE` and statements with `AT END`, `ON SIZE ERROR` etc. that end without `END-IF`, `END-READ` and the like |
 | `parse-issue`                      | info     | Reports source the parser could not understand; other rules may miss problems around it                                     |
 
 ## Installation
@@ -157,7 +158,7 @@ MYPGM.CBLLE
 ### Default behaviour (no config file)
 
 When no `--config` flag is supplied, cobolinti runs with an empty configuration:
-**all 44 built-in rules are active at their default severities** (see the
+**all 45 built-in rules are active at their default severities** (see the
 Features table above). No `.cobolinti.json` file is required unless you need to
 change a severity, disable a rule, set a default source format, or add copybook
 paths.
@@ -597,6 +598,8 @@ Two checks guard the parser:
 - [x] `no-qcmdexc-dynamic` rule — flag run-time built `QCMDEXC` / `SYSTEM`
       commands
 - [x] `no-io-on-unopened-file` rule — flag file I/O on a file never `OPEN`ed
+- [x] `require-scope-terminators` rule — flag `IF`, `EVALUATE` and conditional
+      phrases not closed by an `END-` terminator
 - [x] `parse-issue` rule — report parser recovery points
 - [ ] `>>DEFINE` / conditional compilation handling
 

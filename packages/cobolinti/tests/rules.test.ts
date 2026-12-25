@@ -2937,3 +2937,64 @@ describe('no-io-on-unopened-file rule', () => {
     expect(noIoOnUnopenedFileRule.check(parseSource(build(['    COPY OPENS.', '    READ INFILE.'])))).toHaveLength(0);
   });
 });
+
+import { requireScopeTerminatorsRule } from '../src/rules/requireScopeTerminators.js';
+
+describe('require-scope-terminators rule', () => {
+  const data = ['01 WS-A PIC 9(4).', '01 WS-B PIC 9(4).'];
+  const check = (body: string[]) =>
+    requireScopeTerminatorsRule.check(parseSource(withProcedure(data, body)));
+
+  test('reports an IF that ends on a period', () => {
+    const diags = check(['    IF WS-A > 1', '        MOVE 1 TO WS-B.']);
+    expect(diags).toHaveLength(1);
+    expect(diags[0].ruleId).toBe('require-scope-terminators');
+    expect(diags[0].message).toContain('END-IF');
+  });
+
+  test('no diagnostic for IF with END-IF', () => {
+    expect(check(['    IF WS-A > 1', '        MOVE 1 TO WS-B', '    END-IF.'])).toHaveLength(0);
+  });
+
+  test('reports only the outer IF when the inner one is terminated', () => {
+    const diags = check([
+      '    IF WS-A > 1',
+      '        IF WS-B > 1 MOVE 1 TO WS-A END-IF.',
+    ]);
+    expect(diags).toHaveLength(1);
+    expect(diags[0].message).toContain('IF');
+    expect(diags[0].range.start.column).toBe(11);
+  });
+
+  test('reports an EVALUATE that ends on a period', () => {
+    const body = ['    EVALUATE WS-A', '        WHEN 1 MOVE 1 TO WS-B', '        WHEN OTHER MOVE 2 TO WS-B'];
+    const diags = check([...body.slice(0, 2), body[2] + '.']);
+    expect(diags).toHaveLength(1);
+    expect(diags[0].message).toContain('END-EVALUATE');
+    expect(check([...body, '    END-EVALUATE.'])).toHaveLength(0);
+  });
+
+  test('reports a READ with AT END but no END-READ', () => {
+    const diags = check(['    READ INFILE AT END MOVE 1 TO WS-A.']);
+    expect(diags).toHaveLength(1);
+    expect(diags[0].message).toContain('END-READ');
+  });
+
+  test('no diagnostic for READ with AT END and END-READ', () => {
+    expect(check(['    READ INFILE AT END MOVE 1 TO WS-A END-READ.'])).toHaveLength(0);
+  });
+
+  test('reports ADD with ON SIZE ERROR and CALL with ON EXCEPTION but no terminator', () => {
+    expect(check(['    ADD 1 TO WS-A ON SIZE ERROR MOVE 1 TO WS-B.'])).toHaveLength(1);
+    expect(check(["    CALL 'PGM' ON EXCEPTION MOVE 1 TO WS-B."])).toHaveLength(1);
+    expect(check(["    CALL 'PGM' ON EXCEPTION MOVE 1 TO WS-B END-CALL."])).toHaveLength(0);
+  });
+
+  test('does not flag statements without conditional phrases', () => {
+    expect(check(['    READ INFILE.', '    ADD 1 TO WS-A.', '    MOVE 1 TO WS-B.'])).toHaveLength(0);
+  });
+
+  test('does not flag an inline PERFORM; the parser reports that', () => {
+    expect(check(['    PERFORM UNTIL WS-A > 3', '        ADD 1 TO WS-A', '    END-PERFORM.'])).toHaveLength(0);
+  });
+});

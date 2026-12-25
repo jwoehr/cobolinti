@@ -429,7 +429,10 @@ export class ProcedureParser {
       if (c.isWord()) {
         const up = c.up();
         if (SCOPE_TERMINATORS.has(up)) {
-          if (up === `END-${verb}`) c.advance();
+          if (up === `END-${verb}`) {
+            c.advance();
+            node.hasTerminator = true;
+          }
           break;
         }
         if (up === 'ELSE' || up === 'END') break;
@@ -549,7 +552,7 @@ export class ProcedureParser {
     c.acceptWord('THEN');
     node.thenBranch = this.parseStatementList();
     if (c.acceptWord('ELSE')) node.elseBranch = this.parseStatementList();
-    c.acceptWord('END-IF');
+    if (c.acceptWord('END-IF')) node.hasTerminator = true;
     node.range = c.rangeFrom(startTok);
     return node;
   }
@@ -612,7 +615,7 @@ export class ProcedureParser {
       node.whens!.push(when);
     }
 
-    c.acceptWord('END-EVALUATE');
+    if (c.acceptWord('END-EVALUATE')) node.hasTerminator = true;
     node.range = c.rangeFrom(startTok);
     return node;
   }
@@ -693,7 +696,9 @@ export class ProcedureParser {
     if (isInline) {
       node.isInline = true;
       node.body = this.parseStatementList();
-      if (!c.acceptWord('END-PERFORM')) {
+      if (c.acceptWord('END-PERFORM')) {
+        node.hasTerminator = true;
+      } else {
         c.addIssue(startTok.range, 'Inline PERFORM is not closed by END-PERFORM');
       }
     }

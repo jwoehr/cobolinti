@@ -416,6 +416,8 @@ export interface StatementBase extends AstNode {
   handlers?: HandlerPhrase[];
   /** True when the node was produced by error recovery. */
   recovered?: boolean;
+  /** True when the statement was closed by its own END-verb terminator (END-IF, END-READ, ...). */
+  hasTerminator?: boolean;
 }
 
 export interface AlterStatementNode extends StatementBase {

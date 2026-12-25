@@ -46,6 +46,7 @@ import { noStringWithoutOnOverflowRule } from './noStringWithoutOnOverflow.js';
 import { noSearchWithoutAtEndRule } from './noSearchWithoutAtEnd.js';
 import { noQcmdexcDynamicRule } from './noQcmdexcDynamic.js';
 import { noIoOnUnopenedFileRule } from './noIoOnUnopenedFile.js';
+import { requireScopeTerminatorsRule } from './requireScopeTerminators.js';
 import { parseIssueRule } from './parseIssue.js';
 
 /** All built-in lint rules. */
@@ -93,6 +94,7 @@ export const ALL_RULES: LintRule[] = [
   noSearchWithoutAtEndRule,
   noQcmdexcDynamicRule,
   noIoOnUnopenedFileRule,
+  requireScopeTerminatorsRule,
   parseIssueRule,
 ];
 
@@ -145,5 +147,6 @@ export {
   noSearchWithoutAtEndRule,
   noQcmdexcDynamicRule,
   noIoOnUnopenedFileRule,
+  requireScopeTerminatorsRule,
   parseIssueRule,
 };
