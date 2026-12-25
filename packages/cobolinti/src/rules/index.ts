@@ -39,6 +39,13 @@ import { noUnusedParagraphRule } from './noUnusedParagraph.js';
 import { noDuplicateParagraphNameRule } from './noDuplicateParagraphName.js';
 import { noCallWithoutOnExceptionRule } from './noCallWithoutOnException.js';
 import { noUnreachableCodeRule } from './noUnreachableCode.js';
+import { noTextPastColumn72Rule } from './noTextPastColumn72.js';
+import { sqlUpdateDeleteWithoutWhereRule } from './sqlUpdateDeleteWithoutWhere.js';
+import { sqlUndefinedHostVariableRule } from './sqlUndefinedHostVariable.js';
+import { noStringWithoutOnOverflowRule } from './noStringWithoutOnOverflow.js';
+import { noSearchWithoutAtEndRule } from './noSearchWithoutAtEnd.js';
+import { noQcmdexcDynamicRule } from './noQcmdexcDynamic.js';
+import { noIoOnUnopenedFileRule } from './noIoOnUnopenedFile.js';
 import { parseIssueRule } from './parseIssue.js';
 
 /** All built-in lint rules. */
@@ -79,6 +86,13 @@ export const ALL_RULES: LintRule[] = [
   noDuplicateParagraphNameRule,
   noCallWithoutOnExceptionRule,
   noUnreachableCodeRule,
+  noTextPastColumn72Rule,
+  sqlUpdateDeleteWithoutWhereRule,
+  sqlUndefinedHostVariableRule,
+  noStringWithoutOnOverflowRule,
+  noSearchWithoutAtEndRule,
+  noQcmdexcDynamicRule,
+  noIoOnUnopenedFileRule,
   parseIssueRule,
 ];
 
@@ -124,5 +138,12 @@ export {
   noDuplicateParagraphNameRule,
   noCallWithoutOnExceptionRule,
   noUnreachableCodeRule,
+  noTextPastColumn72Rule,
+  sqlUpdateDeleteWithoutWhereRule,
+  sqlUndefinedHostVariableRule,
+  noStringWithoutOnOverflowRule,
+  noSearchWithoutAtEndRule,
+  noQcmdexcDynamicRule,
+  noIoOnUnopenedFileRule,
   parseIssueRule,
 };

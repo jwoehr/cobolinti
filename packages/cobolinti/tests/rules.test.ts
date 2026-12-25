@@ -2604,3 +2604,336 @@ describe('parse-issue rule', () => {
     expect(parseIssueRule.check(unit)).toHaveLength(0);
   });
 });
+
+// ---------------------------------------------------------------------------
+// First batch of IBM i oriented rules
+// ---------------------------------------------------------------------------
+
+import { noTextPastColumn72Rule } from '../src/rules/noTextPastColumn72.js';
+import { sqlUpdateDeleteWithoutWhereRule } from '../src/rules/sqlUpdateDeleteWithoutWhere.js';
+import { sqlUndefinedHostVariableRule } from '../src/rules/sqlUndefinedHostVariable.js';
+import { noStringWithoutOnOverflowRule } from '../src/rules/noStringWithoutOnOverflow.js';
+import { noSearchWithoutAtEndRule } from '../src/rules/noSearchWithoutAtEnd.js';
+import { noQcmdexcDynamicRule } from '../src/rules/noQcmdexcDynamic.js';
+import { noIoOnUnopenedFileRule } from '../src/rules/noIoOnUnopenedFile.js';
+
+/** Like program(), but refuses a line that would run past column 72 and be truncated. */
+function fixedProgram(lines: string[]): string {
+  for (const l of lines) {
+    if (l.length > 65) throw new Error(`Test line is too long for fixed format: ${l}`);
+  }
+  return program(lines);
+}
+
+/** A program whose procedure division is the given lines, after the given data division lines. */
+function withProcedure(data: string[], body: string[]): string {
+  return fixedProgram([
+    ...IDENT,
+    'DATA DIVISION.',
+    'WORKING-STORAGE SECTION.',
+    ...data,
+    'PROCEDURE DIVISION.',
+    'MAIN-PARA.',
+    ...body,
+    '    STOP RUN.',
+  ]);
+}
+
+describe('no-text-past-column-72 rule', () => {
+  const src = (statement: string) => [
+    '000100 IDENTIFICATION DIVISION.',
+    '000200 PROGRAM-ID. TST.',
+    '000300 PROCEDURE DIVISION.',
+    '000400 MAIN-PARA.',
+    statement,
+    '000600     STOP RUN.',
+  ].join('\n') + '\n';
+
+  // Column 8 starts the code; pad the statement so that column 72 is the last code column.
+  const padded = (code: string) => `000500 ${code}`.padEnd(72, ' ');
+
+  test('reports code that runs past column 72', () => {
+    const unit = parseSource(src(`${padded('    DISPLAY "A".')}DISPLAY "B".`));
+    const diags = noTextPastColumn72Rule.check(unit);
+    expect(diags).toHaveLength(1);
+    expect(diags[0].ruleId).toBe('no-text-past-column-72');
+    expect(diags[0].message).toContain('DISPLAY "B".');
+    expect(diags[0].range.start).toEqual({ line: 4, column: 72 });
+  });
+
+  test('reports a word that straddles column 72', () => {
+    const unit = parseSource(src(`${padded('    DISPLAY "A".').slice(0, 69)}MOVE-ME`));
+    expect(noTextPastColumn72Rule.check(unit)).toHaveLength(1);
+  });
+
+  test('no diagnostic for a program identification field in columns 73-80', () => {
+    const unit = parseSource(src(`${padded('    DISPLAY "A".')}MYPGM001`));
+    expect(noTextPastColumn72Rule.check(unit)).toHaveLength(0);
+  });
+
+  test('no diagnostic for a comment line that is longer than 72 columns', () => {
+    const unit = parseSource(src(`000500*${' this is a long comment'.repeat(5)}`));
+    expect(noTextPastColumn72Rule.check(unit)).toHaveLength(0);
+  });
+
+  test('does not change how the program parses', () => {
+    const unit = parseSource(src(`${padded('    DISPLAY "A".')}DISPLAY "B".`));
+    expect(unit.parseIssues ?? []).toHaveLength(0);
+  });
+});
+
+describe('sql-update-delete-without-where rule', () => {
+  const check = (sql: string[]) =>
+    sqlUpdateDeleteWithoutWhereRule.check(parseSource(withProcedure([], sql)));
+
+  test('reports DELETE FROM without WHERE', () => {
+    const diags = check(['    EXEC SQL DELETE FROM CUSTOMER END-EXEC.']);
+    expect(diags).toHaveLength(1);
+    expect(diags[0].ruleId).toBe('sql-update-delete-without-where');
+    expect(diags[0].message).toContain('DELETE FROM');
+  });
+
+  test('reports UPDATE without WHERE on a multi-line statement', () => {
+    const diags = check([
+      '    EXEC SQL',
+      '        UPDATE CUSTOMER SET STATUS = 0',
+      '    END-EXEC.',
+    ]);
+    expect(diags).toHaveLength(1);
+    expect(diags[0].message).toContain('UPDATE');
+  });
+
+  test('no diagnostic with a WHERE clause', () => {
+    expect(check(['    EXEC SQL DELETE FROM CUSTOMER WHERE ID = 1 END-EXEC.'])).toHaveLength(0);
+    expect(check(['    EXEC SQL UPDATE CUSTOMER SET STATUS = 0',
+      '        WHERE CURRENT OF C1 END-EXEC.'])).toHaveLength(0);
+  });
+
+  test('ignores WHERE inside a string literal', () => {
+    expect(check(["    EXEC SQL UPDATE CUSTOMER SET NOTE = 'WHERE' END-EXEC."])).toHaveLength(1);
+  });
+
+  test('ignores other SQL statements', () => {
+    expect(check(['    EXEC SQL SELECT ID INTO :WS-ID FROM CUSTOMER END-EXEC.'])).toHaveLength(0);
+    expect(check(['    EXEC SQL DECLARE C1 CURSOR FOR SELECT ID FROM T',
+      '        FOR UPDATE OF ID END-EXEC.'])).toHaveLength(0);
+  });
+});
+
+describe('sql-undefined-host-variable rule', () => {
+  const data = ['01 WS-ID PIC 9(5).', '01 WS-REC.', '   05 WS-NAME PIC X(10).'];
+  const check = (sql: string[], dataLines: string[] = data) =>
+    sqlUndefinedHostVariableRule.check(parseSource(withProcedure(dataLines, sql)));
+
+  test('reports an undeclared host variable', () => {
+    const diags = check(['    EXEC SQL SELECT ID INTO :WS-IDD FROM CUSTOMER END-EXEC.']);
+    expect(diags).toHaveLength(1);
+    expect(diags[0].ruleId).toBe('sql-undefined-host-variable');
+    expect(diags[0].message).toContain(':WS-IDD');
+  });
+
+  test('no diagnostic for declared host variables, with indicator and qualification', () => {
+    expect(check(['    EXEC SQL SELECT ID INTO :WS-ID FROM CUSTOMER',
+      '        WHERE NAME = :WS-NAME END-EXEC.'])).toHaveLength(0);
+    expect(check(['    EXEC SQL SELECT ID INTO :WS-REC.WS-NAME',
+      '        FROM CUSTOMER END-EXEC.'])).toHaveLength(0);
+    expect(check(['    EXEC SQL SELECT ID INTO :WS-ID:WS-NAME',
+      '        FROM CUSTOMER END-EXEC.'])).toHaveLength(0);
+  });
+
+  test('finds a host variable on a continuation line', () => {
+    const diags = check([
+      '    EXEC SQL SELECT ID',
+      '        INTO :WS-MISSING',
+      '        FROM CUSTOMER END-EXEC.',
+    ]);
+    expect(diags).toHaveLength(1);
+  });
+
+  test('ignores colons in string literals and knows the SQLCA fields', () => {
+    expect(check(['    EXEC SQL SELECT ID INTO :WS-ID FROM T',
+      "        WHERE TS > '2024-01-01 12:30:00' END-EXEC."])).toHaveLength(0);
+    expect(check(['    EXEC SQL SET :SQLCODE = 0 END-EXEC.'])).toHaveLength(0);
+  });
+
+  test('stays silent when the program uses COPY', () => {
+    const unit = parseSource(withProcedure(['    COPY CUSTREC.'], ['    EXEC SQL SELECT ID INTO :CU-ID FROM T END-EXEC.']));
+    expect(sqlUndefinedHostVariableRule.check(unit)).toHaveLength(0);
+  });
+});
+
+describe('no-string-without-on-overflow rule', () => {
+  const data = ['01 WS-A PIC X(5).', '01 WS-B PIC X(5).', '01 WS-OUT PIC X(8).', '01 WS-P PIC 99.'];
+  const check = (body: string[]) =>
+    noStringWithoutOnOverflowRule.check(parseSource(withProcedure(data, body)));
+
+  test('reports STRING without ON OVERFLOW', () => {
+    const diags = check(['    STRING WS-A WS-B DELIMITED BY SIZE INTO WS-OUT.']);
+    expect(diags).toHaveLength(1);
+    expect(diags[0].ruleId).toBe('no-string-without-on-overflow');
+    expect(diags[0].message).toContain('STRING');
+  });
+
+  test('reports UNSTRING without ON OVERFLOW', () => {
+    const diags = check(['    UNSTRING WS-OUT DELIMITED BY SPACE INTO WS-A WS-B.']);
+    expect(diags).toHaveLength(1);
+    expect(diags[0].message).toContain('UNSTRING');
+  });
+
+  test('no diagnostic with ON OVERFLOW', () => {
+    expect(check([
+      '    STRING WS-A WS-B DELIMITED BY SIZE INTO WS-OUT',
+      '        ON OVERFLOW DISPLAY "TOO LONG"',
+      '    END-STRING.',
+    ])).toHaveLength(0);
+  });
+
+  test('NOT ON OVERFLOW alone does not count', () => {
+    expect(check([
+      '    STRING WS-A WS-B DELIMITED BY SIZE INTO WS-OUT',
+      '        NOT ON OVERFLOW CONTINUE',
+      '    END-STRING.',
+    ])).toHaveLength(1);
+  });
+
+  test('finds a STRING nested in an IF', () => {
+    expect(check([
+      '    IF WS-P > 1',
+      '        STRING WS-A DELIMITED BY SIZE INTO WS-OUT',
+      '    END-IF.',
+    ])).toHaveLength(1);
+  });
+});
+
+describe('no-search-without-at-end rule', () => {
+  const data = ['01 WS-TBL.', '   05 WS-ENTRY PIC X(3) OCCURS 5 INDEXED BY WS-IX.', '01 WS-KEY PIC X(3).'];
+  const check = (body: string[]) =>
+    noSearchWithoutAtEndRule.check(parseSource(withProcedure(data, body)));
+
+  test('reports SEARCH without AT END', () => {
+    const diags = check([
+      '    SEARCH WS-ENTRY',
+      '        WHEN WS-ENTRY (WS-IX) = WS-KEY DISPLAY "FOUND"',
+      '    END-SEARCH.',
+    ]);
+    expect(diags).toHaveLength(1);
+    expect(diags[0].ruleId).toBe('no-search-without-at-end');
+  });
+
+  test('reports SEARCH ALL without AT END', () => {
+    expect(check([
+      '    SEARCH ALL WS-ENTRY',
+      '        WHEN WS-ENTRY (WS-IX) = WS-KEY DISPLAY "FOUND"',
+      '    END-SEARCH.',
+    ])).toHaveLength(1);
+  });
+
+  test('no diagnostic with AT END', () => {
+    expect(check([
+      '    SEARCH WS-ENTRY',
+      '        AT END DISPLAY "NOT FOUND"',
+      '        WHEN WS-ENTRY (WS-IX) = WS-KEY DISPLAY "FOUND"',
+      '    END-SEARCH.',
+    ])).toHaveLength(0);
+  });
+});
+
+describe('no-qcmdexc-dynamic rule', () => {
+  const data = ['01 WS-CMD PIC X(80).', '01 WS-LEN PIC S9(10)V9(5) COMP-3.'];
+  const check = (body: string[]) =>
+    noQcmdexcDynamicRule.check(parseSource(withProcedure(data, body)));
+
+  test('reports QCMDEXC with the command in a variable', () => {
+    const diags = check(["    CALL 'QCMDEXC' USING WS-CMD WS-LEN."]);
+    expect(diags).toHaveLength(1);
+    expect(diags[0].ruleId).toBe('no-qcmdexc-dynamic');
+    expect(diags[0].message).toContain('WS-CMD');
+  });
+
+  test('reports a library-qualified QCMDEXC and SYSTEM, with BY REFERENCE', () => {
+    expect(check(["    CALL 'QSYS/QCMDEXC' USING BY REFERENCE WS-CMD WS-LEN."])).toHaveLength(1);
+    expect(check(["    CALL 'SYSTEM' USING WS-CMD."])).toHaveLength(1);
+  });
+
+  test('no diagnostic when the command is a literal', () => {
+    expect(check(["    CALL 'QCMDEXC' USING 'CLRPFM FILE(MYLIB/MYFILE)' WS-LEN."])).toHaveLength(0);
+    expect(check(["    CALL 'QCMDEXC' USING BY CONTENT 'DSPLIBL' WS-LEN."])).toHaveLength(0);
+  });
+
+  test('ignores other programs', () => {
+    expect(check(["    CALL 'MYPGM' USING WS-CMD."])).toHaveLength(0);
+  });
+});
+
+describe('no-io-on-unopened-file rule', () => {
+  const build = (body: string[], extra: string[] = []) => fixedProgram([
+    ...IDENT,
+    'ENVIRONMENT DIVISION.',
+    'INPUT-OUTPUT SECTION.',
+    'FILE-CONTROL.',
+    '    SELECT INFILE ASSIGN TO DISK-INFILE FILE STATUS IS WS-FS.',
+    '    SELECT OUTFILE ASSIGN TO DISK-OUTFILE FILE STATUS IS WS-FS.',
+    'DATA DIVISION.',
+    'FILE SECTION.',
+    'FD INFILE.',
+    '01 IN-REC PIC X(80).',
+    'FD OUTFILE.',
+    '01 OUT-REC PIC X(80).',
+    'WORKING-STORAGE SECTION.',
+    '01 WS-FS PIC XX.',
+    'PROCEDURE DIVISION.',
+    ...extra,
+    'MAIN-PARA.',
+    ...body,
+    '    STOP RUN.',
+  ]);
+
+  test('reports READ on a file that is never opened', () => {
+    const diags = noIoOnUnopenedFileRule.check(parseSource(build([
+      '    OPEN OUTPUT OUTFILE.',
+      '    READ INFILE.',
+    ])));
+    expect(diags).toHaveLength(1);
+    expect(diags[0].ruleId).toBe('no-io-on-unopened-file');
+    expect(diags[0].message).toContain('READ');
+    expect(diags[0].message).toContain('"INFILE"');
+  });
+
+  test('resolves the record of a WRITE to its file', () => {
+    const diags = noIoOnUnopenedFileRule.check(parseSource(build([
+      '    OPEN INPUT INFILE.',
+      '    WRITE OUT-REC.',
+    ])));
+    expect(diags).toHaveLength(1);
+    expect(diags[0].message).toContain('"OUTFILE"');
+  });
+
+  test('reports CLOSE of a file that is never opened', () => {
+    const diags = noIoOnUnopenedFileRule.check(parseSource(build([
+      '    OPEN INPUT INFILE.',
+      '    CLOSE INFILE OUTFILE.',
+    ])));
+    expect(diags).toHaveLength(1);
+    expect(diags[0].message).toContain('CLOSE');
+  });
+
+  test('no diagnostic when every file is opened', () => {
+    expect(noIoOnUnopenedFileRule.check(parseSource(build([
+      '    OPEN INPUT INFILE OUTPUT OUTFILE.',
+      '    READ INFILE.',
+      '    WRITE OUT-REC.',
+      '    CLOSE INFILE OUTFILE.',
+    ])))).toHaveLength(0);
+  });
+
+  test('an OPEN in another paragraph counts', () => {
+    expect(noIoOnUnopenedFileRule.check(parseSource(build(
+      ['    READ INFILE.'],
+    ).replace('MAIN-PARA.', 'MAIN-PARA.\n000999     PERFORM OPEN-PARA.')
+      + '000999 OPEN-PARA.\n000999     OPEN INPUT INFILE.\n'))).toHaveLength(0);
+  });
+
+  test('stays silent when the procedure division uses COPY', () => {
+    expect(noIoOnUnopenedFileRule.check(parseSource(build(['    COPY OPENS.', '    READ INFILE.'])))).toHaveLength(0);
+  });
+});

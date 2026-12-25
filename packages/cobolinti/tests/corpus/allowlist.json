@@ -16,16 +16,21 @@
     ]
   },
   "fixed-sql.sqlcblle": {
-    "reason": "Host variables (:NAME) inside EXEC SQL are now references, including those on continuation lines of a multi-line statement. WS-NAME was a false positive.",
+    "reason": "Host variables (:NAME) inside EXEC SQL are now references, including those on continuation lines of a multi-line statement. WS-NAME was a false positive. The new rule sql-update-delete-without-where reports the UPDATE on line 13, which has no WHERE clause.",
     "remove": [
       "no-unused-working-storage|5:7|Working-storage item \"WS-NAME\" (level 1) is not referenced in the procedure division."
+    ],
+    "add": [
+      "sql-update-delete-without-where|13:7|Embedded SQL UPDATE has no WHERE clause and affects every row of the table."
     ]
   },
   "fixed-subprogram.cbl": {
-    "reason": "New rule no-call-without-on-exception: both CALL statements lack an ON EXCEPTION phrase.",
+    "reason": "New rule no-call-without-on-exception: both CALL statements lack an ON EXCEPTION phrase. The new rule no-string-without-on-overflow reports the STRING and UNSTRING, neither of which has an ON OVERFLOW phrase.",
     "add": [
       "no-call-without-on-exception|12:11|CALL statement has no ON EXCEPTION clause. A program that cannot be found or activated ends this program with a runtime error.",
-      "no-call-without-on-exception|13:11|CALL statement has no ON EXCEPTION clause. A program that cannot be found or activated ends this program with a runtime error."
+      "no-call-without-on-exception|13:11|CALL statement has no ON EXCEPTION clause. A program that cannot be found or activated ends this program with a runtime error.",
+      "no-string-without-on-overflow|14:11|STRING statement has no ON OVERFLOW phrase. A full receiving field truncates the result without any report.",
+      "no-string-without-on-overflow|18:11|UNSTRING statement has no ON OVERFLOW phrase. A full receiving field truncates the result without any report."
     ]
   },
   "free-paragraphs.cbl": {

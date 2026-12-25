@@ -15,6 +15,7 @@ const NOISE_TYPES = new Set<TokenType>([
   TokenType.IndicatorArea,
   TokenType.Comment,
   TokenType.Continuation,
+  TokenType.OverflowText,
   TokenType.ProcessStatement,
   TokenType.FreeFormatToggle,
   TokenType.CopyStatement,

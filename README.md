@@ -104,6 +104,13 @@ The project is usable as:
 | `no-duplicate-paragraph-name`      | error    | Flags a paragraph or section name reused in the same scope                                                                  |
 | `no-call-without-on-exception`     | warning  | Flags `CALL` without `ON EXCEPTION` or `ON OVERFLOW`                                                                        |
 | `no-unreachable-code`              | warning  | Flags statements after `STOP RUN`, `GOBACK` or an unconditional `GO TO` in the same statement list                          |
+| `no-text-past-column-72`           | warning  | Flags code that runs past column 72 in fixed-format source; the compiler ignores it                                         |
+| `sql-update-delete-without-where`  | warning  | Flags embedded SQL `UPDATE` and `DELETE FROM` with no `WHERE` clause                                                        |
+| `sql-undefined-host-variable`      | warning  | Flags `:HOSTVAR` names in embedded SQL that are not declared in the Data Division                                           |
+| `no-string-without-on-overflow`    | warning  | Flags `STRING` and `UNSTRING` without `ON OVERFLOW`; truncation goes unreported                                             |
+| `no-search-without-at-end`         | warning  | Flags `SEARCH` and `SEARCH ALL` without `AT END`; a failed search falls through silently                                    |
+| `no-qcmdexc-dynamic`               | warning  | Flags `CALL 'QCMDEXC'` / `CALL 'SYSTEM'` whose command string is held in a variable                                         |
+| `no-io-on-unopened-file`           | warning  | Flags `READ`, `WRITE`, `REWRITE`, `DELETE`, `START` and `CLOSE` on a file that no `OPEN` statement names                    |
 | `parse-issue`                      | info     | Reports source the parser could not understand; other rules may miss problems around it                                     |
 
 ## Installation
@@ -150,7 +157,7 @@ MYPGM.CBLLE
 ### Default behaviour (no config file)
 
 When no `--config` flag is supplied, cobolinti runs with an empty configuration:
-**all 29 built-in rules are active at their default severities** (see the
+**all 44 built-in rules are active at their default severities** (see the
 Features table above). No `.cobolinti.json` file is required unless you need to
 change a severity, disable a rule, set a default source format, or add copybook
 paths.
@@ -580,6 +587,16 @@ Two checks guard the parser:
 - [x] `no-call-without-on-exception` rule — flag `CALL` without `ON EXCEPTION`
 - [x] `no-unreachable-code` rule — flag statements after `STOP RUN`, `GOBACK` or
       `GO TO`
+- [x] `no-text-past-column-72` rule — flag code ignored past column 72
+- [x] `sql-update-delete-without-where` rule — flag `UPDATE` / `DELETE FROM`
+      without `WHERE`
+- [x] `sql-undefined-host-variable` rule — flag undeclared SQL host variables
+- [x] `no-string-without-on-overflow` rule — flag `STRING` / `UNSTRING` without
+      `ON OVERFLOW`
+- [x] `no-search-without-at-end` rule — flag `SEARCH` without `AT END`
+- [x] `no-qcmdexc-dynamic` rule — flag run-time built `QCMDEXC` / `SYSTEM`
+      commands
+- [x] `no-io-on-unopened-file` rule — flag file I/O on a file never `OPEN`ed
 - [x] `parse-issue` rule — report parser recovery points
 - [ ] `>>DEFINE` / conditional compilation handling
 
