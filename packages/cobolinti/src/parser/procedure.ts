@@ -99,6 +99,9 @@ function namesOf(expr: ExpressionNode | null | undefined, out: string[]): void {
 }
 
 export class ProcedureParser {
+  /** Kinds of the conditional phrases whose bodies are being parsed, outermost first. */
+  private readonly openHandlers: HandlerKind[] = [];
+
   constructor(
     private readonly c: Cursor,
     private readonly ex: ExpressionParser,
@@ -442,6 +445,7 @@ export class ProcedureParser {
           continue;
         }
         const handler = this.peekHandler(verb);
+        if (handler && this.belongsToEnclosing(handler.kind, node)) break;
         if (handler) {
           (node.handlers ??= []).push(this.parseHandler(handler));
           continue;
@@ -509,11 +513,27 @@ export class ProcedureParser {
     return { kind: (negated ? `NOT ${base}` : base) as HandlerKind, length };
   }
 
+  /**
+   * True when a NOT phrase cannot belong to the statement because it has not
+   * taken the matching positive phrase, while an enclosing statement is still
+   * inside that positive phrase. In `JSON PARSE ... ON EXCEPTION DISPLAY "E"
+   * NOT ON EXCEPTION ...`, an unterminated nested DISPLAY is imperative and
+   * the NOT phrase closes the enclosing statement's ON EXCEPTION.
+   */
+  private belongsToEnclosing(kind: HandlerKind, node: StatementBase): boolean {
+    if (!kind.startsWith('NOT ')) return false;
+    const positive = kind.slice(4);
+    return this.openHandlers.includes(positive as HandlerKind)
+      && !(node.handlers ?? []).some(h => h.kind === positive);
+  }
+
   private parseHandler(h: { kind: HandlerKind; length: number }): HandlerPhrase {
     const c = this.c;
     const startTok = c.peek();
     for (let i = 0; i < h.length; i++) c.advance();
+    this.openHandlers.push(h.kind);
     const body = this.parseStatementList();
+    this.openHandlers.pop();
     return { kind: h.kind, range: c.rangeFrom(startTok), body };
   }
 

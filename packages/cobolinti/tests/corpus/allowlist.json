@@ -40,11 +40,5 @@
     "add": [
       "no-compute-without-on-size-error|11:8|ADD statement has no ON SIZE ERROR clause. Numeric overflow is silently truncated without it. Add ON SIZE ERROR to handle overflow explicitly."
     ]
-  },
-  "free-json.cbl": {
-    "reason": "New rule require-scope-terminators: DISPLAY is allowed to carry ON EXCEPTION, so the NOT ON EXCEPTION phrase after DISPLAY \"Error\" binds to that DISPLAY and not to the JSON PARSE. END-DISPLAY would remove the ambiguity.",
-    "add": [
-      "require-scope-terminators|13:8|DISPLAY statement is not closed by END-DISPLAY. A period or the next ELSE or WHEN ends it, and a misplaced period silently changes which statements belong to it."
-    ]
   }
 }

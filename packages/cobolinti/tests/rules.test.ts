@@ -2990,6 +2990,27 @@ describe('require-scope-terminators rule', () => {
     expect(check(["    CALL 'PGM' ON EXCEPTION MOVE 1 TO WS-B END-CALL."])).toHaveLength(0);
   });
 
+  test('reports DISPLAY with ON EXCEPTION but no END-DISPLAY', () => {
+    const diags = check(['    DISPLAY "X" ON EXCEPTION MOVE 1 TO WS-B.']);
+    expect(diags).toHaveLength(1);
+    expect(diags[0].message).toContain('END-DISPLAY');
+    expect(check(['    DISPLAY "X" ON EXCEPTION MOVE 1 TO WS-B END-DISPLAY.'])).toHaveLength(0);
+  });
+
+  test('a NOT ON EXCEPTION after a nested DISPLAY belongs to the enclosing statement', () => {
+    const diags = check([
+      '    JSON PARSE WS-A INTO WS-B',
+      '        ON EXCEPTION DISPLAY "ERR"',
+      '        NOT ON EXCEPTION DISPLAY "OK"',
+      '    END-JSON.',
+    ]);
+    expect(diags).toHaveLength(0);
+  });
+
+  test('does not flag a plain DISPLAY', () => {
+    expect(check(['    DISPLAY "X".'])).toHaveLength(0);
+  });
+
   test('does not flag statements without conditional phrases', () => {
     expect(check(['    READ INFILE.', '    ADD 1 TO WS-A.', '    MOVE 1 TO WS-B.'])).toHaveLength(0);
   });
