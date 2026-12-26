@@ -1,10 +1,11 @@
 {
   "fixed-basic.cbl": {
-    "reason": "The new parser keeps OCCURS out of the PIC clause, so no-occurs-without-indexed-by now fires on WS-ENTRY. It also reaches the GO TO nested inside IF, which the heuristic parser never saw. The ADD diagnostic comes from no-compute-without-on-size-error, which now covers ADD, SUBTRACT, MULTIPLY and DIVIDE.",
+    "reason": "The new parser keeps OCCURS out of the PIC clause, so no-occurs-without-indexed-by now fires on WS-ENTRY. It also reaches the GO TO nested inside IF, which the heuristic parser never saw. The ADD diagnostic comes from no-compute-without-on-size-error, which now covers ADD, SUBTRACT, MULTIPLY and DIVIDE. The new rule require-scope-terminators reports the IF that ends on a period.",
     "add": [
       "no-occurs-without-indexed-by|10:10|\"WS-ENTRY\" has an OCCURS clause but no INDEXED BY. Adding INDEXED BY allows SET and PERFORM VARYING to use an INDEX type, which is faster than integer subscripts on IBM i.",
       "no-unqualified-goto|21:15|Unqualified GO TO \"LOOP-PARA\" reduces readability. Prefer PERFORM or EVALUATE.",
-      "no-compute-without-on-size-error|19:11|ADD statement has no ON SIZE ERROR clause. Numeric overflow is silently truncated without it. Add ON SIZE ERROR to handle overflow explicitly."
+      "no-compute-without-on-size-error|19:11|ADD statement has no ON SIZE ERROR clause. Numeric overflow is silently truncated without it. Add ON SIZE ERROR to handle overflow explicitly.",
+      "require-scope-terminators|20:11|IF statement is not closed by END-IF. A period or the next ELSE or WHEN ends it, and a misplaced period silently changes which statements belong to it."
     ]
   },
   "fixed-fileio.cbl": {
@@ -16,16 +17,22 @@
     ]
   },
   "fixed-sql.sqlcblle": {
-    "reason": "Host variables (:NAME) inside EXEC SQL are now references, including those on continuation lines of a multi-line statement. WS-NAME was a false positive.",
+    "reason": "Host variables (:NAME) inside EXEC SQL are now references, including those on continuation lines of a multi-line statement. WS-NAME was a false positive. The new rule sql-update-delete-without-where reports the UPDATE on line 13, which has no WHERE clause.",
     "remove": [
       "no-unused-working-storage|5:7|Working-storage item \"WS-NAME\" (level 1) is not referenced in the procedure division."
+    ],
+    "add": [
+      "sql-update-delete-without-where|13:7|Embedded SQL UPDATE has no WHERE clause and affects every row of the table."
     ]
   },
   "fixed-subprogram.cbl": {
-    "reason": "New rule no-call-without-on-exception: both CALL statements lack an ON EXCEPTION phrase.",
+    "reason": "New rule no-call-without-on-exception: both CALL statements lack an ON EXCEPTION phrase. The new rule no-string-without-on-overflow reports the STRING and UNSTRING, neither of which has an ON OVERFLOW phrase. The new rule require-scope-terminators reports the COMPUTE with ON SIZE ERROR that ends on a period.",
     "add": [
       "no-call-without-on-exception|12:11|CALL statement has no ON EXCEPTION clause. A program that cannot be found or activated ends this program with a runtime error.",
-      "no-call-without-on-exception|13:11|CALL statement has no ON EXCEPTION clause. A program that cannot be found or activated ends this program with a runtime error."
+      "no-call-without-on-exception|13:11|CALL statement has no ON EXCEPTION clause. A program that cannot be found or activated ends this program with a runtime error.",
+      "no-string-without-on-overflow|14:11|STRING statement has no ON OVERFLOW phrase. A full receiving field truncates the result without any report.",
+      "no-string-without-on-overflow|18:11|UNSTRING statement has no ON OVERFLOW phrase. A full receiving field truncates the result without any report.",
+      "require-scope-terminators|19:11|COMPUTE statement is not closed by END-COMPUTE. A period or the next ELSE or WHEN ends it, and a misplaced period silently changes which statements belong to it."
     ]
   },
   "free-paragraphs.cbl": {

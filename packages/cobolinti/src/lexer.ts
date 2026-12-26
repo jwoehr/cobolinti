@@ -196,9 +196,19 @@ function lexFixedLine(rawLine: string, lineIdx: number, tokens: Token[], decimal
     ? rawLine.substring(7, Math.min(rawLine.length, 72))
     : '';
 
-  if (codeArea.trim().length === 0) return;
+  if (codeArea.trim().length > 0) {
+    lexCodeArea(codeArea, lineIdx, 7, tokens, decimalComma);
+  }
 
-  lexCodeArea(codeArea, lineIdx, 7, tokens, decimalComma);
+  // Cols 73+: ignored by the compiler. Record non-blank text so a rule can
+  // report code that was pushed past the margin. The token starts at column 72.
+  if (rawLine.length > 72 && rawLine.substring(72).trim().length > 0) {
+    tokens.push({
+      type: TokenType.OverflowText,
+      value: rawLine.substring(71),
+      range: makeRange(lineIdx, 71, lineIdx, rawLine.length),
+    });
+  }
 }
 
 // ---------------------------------------------------------------------------

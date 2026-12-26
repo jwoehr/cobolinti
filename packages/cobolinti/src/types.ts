@@ -29,6 +29,12 @@ export enum TokenType {
   IndicatorArea = 'IndicatorArea',       // col 7: ' ', '*', '/', 'D', '-'
   Comment = 'Comment',                   // * or / in indicator, or inline comment
   Continuation = 'Continuation',         // '-' in indicator area
+  /**
+   * Fixed format only: non-blank text past column 72. The value starts at
+   * column 72 (the last code column) so a rule can tell whether a word straddles
+   * the margin; the range starts at column 72 as well (0-based index 71).
+   */
+  OverflowText = 'OverflowText',
 
   // Compiler directives
   ProcessStatement = 'ProcessStatement', // IBM i PROCESS / >>DEFINE etc.
@@ -410,6 +416,8 @@ export interface StatementBase extends AstNode {
   handlers?: HandlerPhrase[];
   /** True when the node was produced by error recovery. */
   recovered?: boolean;
+  /** True when the statement was closed by its own END-verb terminator (END-IF, END-READ, ...). */
+  hasTerminator?: boolean;
 }
 
 export interface AlterStatementNode extends StatementBase {

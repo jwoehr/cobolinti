@@ -99,6 +99,9 @@ function namesOf(expr: ExpressionNode | null | undefined, out: string[]): void {
 }
 
 export class ProcedureParser {
+  /** Kinds of the conditional phrases whose bodies are being parsed, outermost first. */
+  private readonly openHandlers: HandlerKind[] = [];
+
   constructor(
     private readonly c: Cursor,
     private readonly ex: ExpressionParser,
@@ -429,7 +432,10 @@ export class ProcedureParser {
       if (c.isWord()) {
         const up = c.up();
         if (SCOPE_TERMINATORS.has(up)) {
-          if (up === `END-${verb}`) c.advance();
+          if (up === `END-${verb}`) {
+            c.advance();
+            node.hasTerminator = true;
+          }
           break;
         }
         if (up === 'ELSE' || up === 'END') break;
@@ -439,6 +445,7 @@ export class ProcedureParser {
           continue;
         }
         const handler = this.peekHandler(verb);
+        if (handler && this.belongsToEnclosing(handler.kind, node)) break;
         if (handler) {
           (node.handlers ??= []).push(this.parseHandler(handler));
           continue;
@@ -506,11 +513,27 @@ export class ProcedureParser {
     return { kind: (negated ? `NOT ${base}` : base) as HandlerKind, length };
   }
 
+  /**
+   * True when a NOT phrase cannot belong to the statement because it has not
+   * taken the matching positive phrase, while an enclosing statement is still
+   * inside that positive phrase. In `JSON PARSE ... ON EXCEPTION DISPLAY "E"
+   * NOT ON EXCEPTION ...`, an unterminated nested DISPLAY is imperative and
+   * the NOT phrase closes the enclosing statement's ON EXCEPTION.
+   */
+  private belongsToEnclosing(kind: HandlerKind, node: StatementBase): boolean {
+    if (!kind.startsWith('NOT ')) return false;
+    const positive = kind.slice(4);
+    return this.openHandlers.includes(positive as HandlerKind)
+      && !(node.handlers ?? []).some(h => h.kind === positive);
+  }
+
   private parseHandler(h: { kind: HandlerKind; length: number }): HandlerPhrase {
     const c = this.c;
     const startTok = c.peek();
     for (let i = 0; i < h.length; i++) c.advance();
+    this.openHandlers.push(h.kind);
     const body = this.parseStatementList();
+    this.openHandlers.pop();
     return { kind: h.kind, range: c.rangeFrom(startTok), body };
   }
 
@@ -549,7 +572,7 @@ export class ProcedureParser {
     c.acceptWord('THEN');
     node.thenBranch = this.parseStatementList();
     if (c.acceptWord('ELSE')) node.elseBranch = this.parseStatementList();
-    c.acceptWord('END-IF');
+    if (c.acceptWord('END-IF')) node.hasTerminator = true;
     node.range = c.rangeFrom(startTok);
     return node;
   }
@@ -612,7 +635,7 @@ export class ProcedureParser {
       node.whens!.push(when);
     }
 
-    c.acceptWord('END-EVALUATE');
+    if (c.acceptWord('END-EVALUATE')) node.hasTerminator = true;
     node.range = c.rangeFrom(startTok);
     return node;
   }
@@ -693,7 +716,9 @@ export class ProcedureParser {
     if (isInline) {
       node.isInline = true;
       node.body = this.parseStatementList();
-      if (!c.acceptWord('END-PERFORM')) {
+      if (c.acceptWord('END-PERFORM')) {
+        node.hasTerminator = true;
+      } else {
         c.addIssue(startTok.range, 'Inline PERFORM is not closed by END-PERFORM');
       }
     }

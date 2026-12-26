@@ -40,7 +40,7 @@ function isBefore(a: Position, b: Position): boolean {
 }
 
 /** The file whose FD precedes the record in the FILE SECTION. */
-function fileOfRecord(unit: CompilationUnit, record: string): string | undefined {
+export function fileOfRecord(unit: CompilationUnit, record: string): string | undefined {
   const data = unit.dataDivision;
   const item: DataItemNode | undefined = data?.fileSection.find(i => i.name.toUpperCase() === record);
   if (!item) return undefined;
